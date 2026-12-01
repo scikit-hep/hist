@@ -96,20 +96,15 @@ class NamedHist(BaseHist[S], Generic[S], family=hist):
                 )
                 raise TypeError(msg)
 
-            # Result must be broadcast, so unpack and rebuild
+            axis_fields = {k: v for k, v in destructured.items() if k in axis_names}
             broadcast = interop.broadcast_and_flatten(
-                (*destructured.values(), *non_user_kwargs.values())
+                (*axis_fields.values(), *non_user_kwargs.values())
             )
-            # Partition into user and non-user args
-            user_kwargs_broadcast = {
-                k: v
-                for k, v in zip(
-                    destructured, broadcast[: len(destructured)], strict=True
-                )
-                if k in axis_names
-            }
+            user_kwargs_broadcast = dict(
+                zip(axis_fields, broadcast[: len(axis_fields)], strict=True)
+            )
             non_user_kwargs_broadcast = dict(
-                zip(non_user_kwargs, broadcast[len(destructured) :], strict=True)
+                zip(non_user_kwargs, broadcast[len(axis_fields) :], strict=True)
             )
         # Multiple args: broadcast and flatten!
         else:
