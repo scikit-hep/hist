@@ -411,6 +411,16 @@ def test_plain_sequence_fill_flattened():
         h.fill_flattened([0.5, 1.5])
 
 
+def test_fill_flattened_ignores_unused_fields(named_hist):
+    ak = pytest.importorskip("awkward")
+    events = ak.Array([{"mass": 0.5, "jet_pt": []}, {"mass": 1.5, "jet_pt": [20, 30]}])
+    h = named_hist(axis.Regular(2, 0, 2, name="mass"))
+
+    h.fill_flattened(events, weight=[2, 3])
+
+    assert h.values().tolist() == [2, 3]
+
+
 def test_ak_fill_flattened():
     ak = pytest.importorskip("awkward")
 
