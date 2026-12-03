@@ -51,7 +51,7 @@ same slice.
 
     sliced = h[1:2, :]
     sliced.project("y").values().tolist()  # [1.0, 2.0]
-    h[1:2:sum, :].values().tolist()        # [0.0, 1.0]
+    h[1:2:sum, :].values().tolist()  # [0.0, 1.0]
 
 With boost-histogram 1.8 or later, ``sliced.project("y", flow=False)`` also
 excludes the flow bins of the removed axes.
