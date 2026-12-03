@@ -29,3 +29,29 @@ Example::
 
 
 This feature is considered experimental. Removed bins are not added to the overflow bin currently.
+
+
+Projecting after slicing
+------------------------
+
+Slicing an axis moves the contents of trimmed bins into the corresponding
+underflow or overflow bin when that flow bin is enabled. By default,
+``project()`` includes the flow bins of the axes it removes. An unbounded
+``::sum`` includes them too.
+
+To sum only the selected regular bins, put both bin bounds and ``sum`` in the
+same slice.
+
+.. code-block:: python
+
+    from hist import Hist
+
+    h = Hist.new.Reg(3, 0, 3, name="x").Reg(2, 0, 2, name="y").Double()
+    h.fill([0.5, 1.5, 2.5], [0.5, 1.5, 1.5])
+
+    sliced = h[1:2, :]
+    sliced.project("y").values().tolist()  # [1.0, 2.0]
+    h[1:2:sum, :].values().tolist()        # [0.0, 1.0]
+
+With boost-histogram 1.8 or later, ``sliced.project("y", flow=False)`` also
+excludes the flow bins of the removed axes.
