@@ -852,6 +852,10 @@ class BaseHist(_Histogram[S], Generic[S], metaclass=MetaConstructor, family=hist
         """
         Plot a 1D histogram and its ratio to another histogram or a fitted model.
 
+        Use ``rp_uncert_draw_type="step"`` to draw bin-spanning ratio steps
+        with uncertainty bars at the bin centers. The default ``"line"`` draws
+        points with error bars, and ``"bar"`` draws points with uncertainty bars.
+
         Return a tuple of artists following a structure of
         ``(main_ax_artists, subplot_ax_artists)``
 

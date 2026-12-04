@@ -915,6 +915,72 @@ def test_plot1d_legend_1d_histogram():
     plt.close(fig)
 
 
+@pytest.mark.parametrize("bins", [axis.Regular(3, 0, 3), axis.Variable([0, 1, 3, 6])])
+def test_plot_ratio_step(bins):
+    from hist.plot import plot_ratio_array
+
+    h = Hist(bins)
+    ratio = np.array([1.25, 0.0, 2.0])
+    uncertainty = np.array([[0.1, 0.2, 0.3], [0.2, 0.3, 0.4]])
+    fig, ax = plt.subplots()
+    try:
+        artists = plot_ratio_array(
+            h, ratio, uncertainty, ax=ax, uncert_draw_type="step"
+        )
+        data = artists.stairs.get_data()
+        np.testing.assert_allclose(data.edges, bins.edges)
+        np.testing.assert_allclose(data.values, [1.25, np.nan, 2.0])
+        assert data.baseline is None
+        assert artists.stairs.axes is ax
+        np.testing.assert_allclose(artists.line.get_ydata(), [1, 1])
+
+        # No point markers; uncertainty bars are centered in each bin.
+        assert artists.errorbar.lines[0] is None
+        segments = artists.errorbar.lines[2][0].get_segments()
+        np.testing.assert_allclose(
+            segments[0], [[bins.centers[0], 1.15], [bins.centers[0], 1.45]]
+        )
+        assert segments[1].size == 0
+        np.testing.assert_allclose(
+            segments[2], [[bins.centers[2], 1.7], [bins.centers[2], 2.4]]
+        )
+    finally:
+        plt.close(fig)
+
+
+def test_plot_ratio_step_option():
+    numerator = (
+        Hist.new.Reg(3, 0, 3).Double().fill(np.repeat([0.5, 1.5, 2.5], [5, 10, 15]))
+    )
+    denominator = Hist.new.Reg(3, 0, 3).Double().fill(np.repeat([0.5, 1.5, 2.5], 10))
+    fig = plt.figure()
+    try:
+        _, artists = numerator.plot_ratio(
+            denominator, rp_uncert_draw_type="step", rp_ylim=(0, 2)
+        )
+        np.testing.assert_allclose(artists.stairs.get_data().values, [0.5, 1, 1.5])
+        np.testing.assert_allclose(artists.stairs.axes.get_ylim(), [0, 2])
+    finally:
+        plt.close(fig)
+
+
+def test_plot_ratio_invalid_uncert_draw_type():
+    from hist.plot import plot_ratio_array
+
+    fig, ax = plt.subplots()
+    try:
+        with pytest.raises(ValueError, match="Unknown uncert_draw_type"):
+            plot_ratio_array(
+                Hist.new.Reg(3, 0, 3).Double(),
+                np.ones(3),
+                np.zeros((2, 3)),
+                ax=ax,
+                uncert_draw_type="unknown",
+            )
+    finally:
+        plt.close(fig)
+
+
 def test_plot_ratio_misalignment():
     import numpy as np
 
