@@ -697,6 +697,9 @@ class BaseHist(_Histogram[S], Generic[S], metaclass=MetaConstructor, family=hist
               label per category (defaults to the category names).
             - ``sort``: order overlaid histograms by ``"label"`` or ``"yield"``.
 
+            For more 1D options, see the `mplhep histplot reference
+            <https://mplhep.readthedocs.io/en/latest/api.html#mplhep.histplot>`_.
+
             Commonly used ``mplhep.hist2dplot`` options include ``cbar``,
             ``cmin``/``cmax``, ``labels`` (``True`` prints bin values) and
             ``flow``. See the mplhep documentation for the full list.
@@ -711,6 +714,16 @@ class BaseHist(_Histogram[S], Generic[S], metaclass=MetaConstructor, family=hist
         ------
         NotImplementedError
             If the histogram has more than two dimensions.
+
+        Examples
+        --------
+        Draw bin counts as circle markers with vertical error bars. Set
+        ``xerr=False ``to hide horizontal bars for the bin widths.
+
+        >>> from hist import Hist
+        >>> h = Hist.new.Reg(4, 0, 4, name="x").Weight()
+        >>> _ = h.fill([0.5, 0.5, 1.5, 2.5, 2.5, 3.5])
+        >>> _ = h.plot(histtype="errorbar", marker="o", linestyle="none", xerr=False)
         """
         ordered_traits = sum(t.ordered for t in self.axes.traits)
         discrete_traits = sum(t.discrete for t in self.axes.traits)
