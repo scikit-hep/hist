@@ -9,6 +9,17 @@ plt = pytest.importorskip("matplotlib.pyplot")
 pytest.importorskip("scipy")
 
 
+def test_plot_pie_category_shares():
+    h = Hist(axis.StrCategory(["signal", "background"])).fill(
+        ["background", "signal", "signal"], weight=[1, 2, 1]
+    )
+    fig, ax = plt.subplots()
+    _, labels, percentages = h.plot_pie(ax=ax, autopct="%.0f%%")
+    assert [label.get_text() for label in labels] == ["signal", "background"]
+    assert [text.get_text() for text in percentages] == ["75%", "25%"]
+    plt.close(fig)
+
+
 def test_general_plot1d():
     """
     Test general plot1d -- whether 1d-Hist can be plotted properly.
