@@ -7,6 +7,7 @@ __lazy_modules__ = {
     "numpy",
     "operator",
     "warnings",
+    f"{__spec__.parent}",
     f"{__spec__.parent}.axestuple",
     f"{__spec__.parent}.storage",
     f"{__spec__.parent}.svgplots",
