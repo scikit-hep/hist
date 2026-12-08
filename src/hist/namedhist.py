@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-
 import typing
 from typing import Any, Generic, TypeVar
 
