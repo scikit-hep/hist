@@ -77,7 +77,10 @@ def test_mean_to_dict() -> None:
     assert data["storage"]["type"] == "mean"
     assert data["storage"]["counts"] == pytest.approx(np.zeros(4))
     assert data["storage"]["values"] == pytest.approx(np.zeros(4))
-    assert data["storage"]["variances"] == pytest.approx(np.zeros(4))
+    # Older boost-histogram versions serialize undefined variances as zero.
+    variances = data["storage"]["variances"]
+    assert variances.shape == (4,)
+    assert np.all(variances == 0) or np.isnan(variances).all()
 
 
 def test_weighted_mean_to_dict() -> None:
