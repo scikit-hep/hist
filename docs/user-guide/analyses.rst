@@ -40,3 +40,42 @@ True ``is_valid`` selection, you can use a ``sum``:
 
 You can expand this example to any number of dimensions, boolean flags,
 and categories.
+
+Weighted event yields by process
+--------------------------------
+
+If your events are already arranged in columns, ``Hist.from_columns`` can
+create and fill a histogram in one step. Here each row has a process name,
+an energy, and an event weight:
+
+.. code-block:: python3
+
+   import hist
+
+   events = {
+       "process": ["signal", "background", "signal"],
+       "energy": [15.0, 30.0, 25.0],
+       "event_weight": [2.0, 1.0, 1.0],
+   }
+   h = hist.Hist.from_columns(
+       events,
+       ["process", hist.axis.Regular(4, 0, 40, name="energy")],
+       weight="event_weight",
+       storage=hist.storage.Weight(),
+   )
+
+Passing ``"process"`` creates a category axis from the distinct values in
+that column. For continuous values, supply an axis whose name matches the
+column, as for ``energy`` above. ``weight`` names the column to sum in each
+bin; ``Weight`` storage also keeps the sum of squared weights.
+
+To see each process's share of the total yield, project out the energy axis
+and plot the remaining category axis:
+
+.. code-block:: python3
+
+   by_process = h.project("process")
+   by_process.plot_pie(autopct="%.0f%%")
+
+The background wedge represents 25% of the total weight and the signal
+wedge 75%, even though signal accounts for only two of the three events.
