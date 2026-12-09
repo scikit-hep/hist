@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 __lazy_modules__ = {
-    "fnmatch",
     "functools",
     "histoprint",
     "itertools",
@@ -13,7 +12,6 @@ __lazy_modules__ = {
     f"{__spec__.parent}.svgplots",
 }
 
-import fnmatch
 import functools
 import importlib.metadata
 import itertools
@@ -32,7 +30,7 @@ import hist
 
 from . import interop
 from .axestuple import NamedAxesTuple
-from .axis import AxisProtocol
+from .axis import AxisProtocol, _expand_str_wildcards, _has_wildcard
 from .quick_construct import MetaConstructor
 from .storage import Storage
 from .svgplots import html_hist, svg_hist_1d, svg_hist_1d_c, svg_hist_2d
@@ -465,23 +463,9 @@ class BaseHist(_Histogram[S], Generic[S], metaclass=MetaConstructor, family=hist
         _x = x if isinstance(x, list) else [x]  # Convert to list if not already
         if not all(isinstance(n, str) for n in _x):
             return x
-        if any(any(special in pattern for special in ["*", "?"]) for pattern in _x):
-            available = [n for n in self.axes[ax_id] if isinstance(n, str)]
-            # Exact names are kept as-is, so a missing one still raises a
-            # KeyError in bh.loc instead of being silently dropped.
-            all_matches = [
-                [k for k in available if fnmatch.fnmatch(k, pattern)]
-                if any(special in pattern for special in ["*", "?"])
-                else [pattern]
-                for pattern in _x
-            ]
-            matches = list(
-                dict.fromkeys(list(itertools.chain.from_iterable(all_matches)))
-            )
-            if len(matches) == 0:
-                msg = f"No matches found for {x}"
-                raise ValueError(msg)
-            return matches
+        if any(_has_wildcard(pattern) for pattern in _x):
+            available = (n for n in self.axes[ax_id] if isinstance(n, str))
+            return _expand_str_wildcards(_x, available, lambda pattern: pattern, x)
         return x
 
     def _loc_shortcut(self, x: Any, ax_id: str | int | None = None) -> Any:
