@@ -1,6 +1,12 @@
 from __future__ import annotations
 
-from hist import Stack, axis
+import base64
+import io
+import xml.etree.ElementTree as ET
+
+from PIL import Image
+
+from hist import Hist, Stack, axis
 
 
 def test_1D_empty_repr(named_hist):
@@ -55,6 +61,33 @@ def test_2D_empty_repr(named_hist):
     assert "name='p'" in repr(h)
     assert "label='y'" in repr(h)
     assert "label='q'" in repr(h)
+
+
+def test_2D_bitmap_size():
+    h = Hist.new.Reg(200, 0, 1).Reg(200, 0, 1).Double()
+    h[40, 80] = 1
+    plot = ET.fromstring(h._repr_html_())
+    assert len(plot.findall(".//{*}image")) == 1
+    assert len(plot.findall(".//{*}rect")) <= 1
+
+
+def test_2D_bitmap_bin_densities():
+    h = Hist.new.Var([0, 1, 4]).Var([0, 2, 3, 4]).Double()
+    h[...] = [[0, 1, 0.5], [12, -3, 3]]
+    plot = ET.fromstring(h._repr_html_())
+    image = plot.find(".//{*}image")
+    assert image is not None
+    url = image.attrib["{http://www.w3.org/1999/xlink}href"]
+    prefix, data = url.split(",", 1)
+    assert prefix == "data:image/png;base64"
+    with Image.open(io.BytesIO(base64.b64decode(data))) as bitmap:
+        # Read from top to bottom at either side of the x=1 bin edge.
+        for y, expected in [(0.1, (64, 128)), (0.4, (128, 0)), (0.6, (0, 255))]:
+            row = int(y * bitmap.height)
+            assert (
+                tuple(bitmap.getpixel((int(x * bitmap.width), row)) for x in [0.2, 0.3])
+                == expected
+            )
 
 
 def test_1D_circ_empty_repr(named_hist):
