@@ -94,13 +94,16 @@ See :ref:`usage-indexing`.
 Accessing the contents
 ----------------------
 
-You can use ``hist.values()`` to get a NumPy array from any histogram. You can
-get the variances with ``hist.variances()``, though if you fill an unweighted
-storage with weights, this will return None, as you no longer can compute the
-variances correctly (please use a weighted storage if you need to). You can
-also get the number of entries in a bin with ``.counts()``; this will return
-counts even if your storage is a mean storage. For an example of weighted fills
-with automatic error bars, see :ref:`usage-storage-weight`. See
+You can use ``h.values()`` to get a NumPy array of bin contents from any
+histogram. You can get the per-bin variances with ``h.variances()`` (take
+``np.sqrt(h.variances())`` for the standard bin uncertainties or errors),
+though if you fill an unweighted storage with weights, ``.variances()`` returns
+``None``, as the variances can no longer be computed correctly (use a
+``Weight`` storage if you need weighted uncertainties). You can also get the
+number of entries in a bin with ``.counts()``; this returns counts even if your
+storage is a mean storage. See :ref:`usage-uncertainties` below for computing
+symmetric errors, Poisson confidence intervals, and density uncertainties,
+:ref:`usage-storage-weight` for weighted fills with automatic error bars, and
 :ref:`usage-plotting` for more plotting examples.
 
 If you want access to the full underlying storage, ``.view()`` will return a
@@ -209,3 +212,125 @@ As an complete example, let's say you wanted to compute and plot the density, wi
 .. image:: ../_images/ex_hist_density.png
    :alt: Density histogram output
    :align: center
+
+.. _usage-uncertainties:
+
+Uncertainties and Errors
+------------------------
+
+Hist stores per-bin variances rather than pre-computing a single definition of
+uncertainty, because different analyses need different error conventions
+(symmetric Gaussian errors, asymmetric frequentist intervals, or scaled density
+errors).
+
+Symmetric uncertainties from ``.variances()``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For standard (symmetric) bin uncertainties, take the square root of
+``.variances()``:
+
+* **Unweighted count storages** (``Double``, ``Int64``, ``Unlimited``,
+  ``AtomicInt64``): ``h.variances()`` equals ``h.values()``, giving the
+  standard Poisson error :math:`\sqrt{N}`. If you pass ``weight=`` to an
+  unweighted storage, ``h.variances()`` returns ``None`` because the sum of
+  squared weights was not recorded.
+* **Weighted histograms** (``Weight``): ``h.variances()`` returns the sum of
+  squared weights :math:`\sum w_i^2`, so ``np.sqrt(h.variances())`` gives the
+  weighted bin uncertainty :math:`\sqrt{\sum w_i^2}`.
+* **Profile histograms** (``Mean``): ``h.variances()`` returns the variance of
+  the bin mean (``np.nan`` when a bin has fewer than two entries), so
+  ``np.sqrt(h.variances())`` is the standard error on the mean; use
+  ``h.view().variance`` for the sample variance of the entries in each bin.
+
+.. code-block:: python3
+
+    import numpy as np
+    from hist import Hist
+
+    # Unweighted counts: variances equal values
+    h = Hist.new.Reg(4, 0, 4, name="x").Double()
+    h.fill([0.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5])
+    errors = np.sqrt(h.variances())  # [1.0, 1.41421356, 2.0, 0.0]
+
+    # Weighted counts: use Weight() so variances track sum(w**2)
+    hw = Hist.new.Reg(2, 0, 2, name="x").Weight()
+    hw.fill([0.25, 0.75, 1.25], weight=[2.0, 3.0, 4.0])
+    w_errors = np.sqrt(hw.variances())  # [3.60555128, 4.0]
+
+    # Profile histogram: variances() is the variance of the bin mean
+    hp = Hist.new.Reg(2, 0, 2, name="x").Mean()
+    hp.fill([0.5, 0.5, 0.5, 1.5], sample=[2.0, 4.0, 6.0, 10.0])
+    mean_errors = np.sqrt(hp.variances())  # [1.15470054, nan]
+
+Frequentist confidence intervals
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For low-count or empty bins where symmetric :math:`\sqrt{N}` errors under-cover
+(or collapse to zero when ``N == 0``), use :mod:`hist.intervals` (requires
+``scipy``, installed with ``hist[fit]``).
+
+:func:`hist.intervals.poisson_interval` returns the ``(lower, upper)``
+frequentist Garwood interval bounds (1-sigma / ~68% central coverage by
+default). Because it returns interval endpoints rather than error-bar lengths,
+subtract ``h.values()`` to obtain asymmetric ``yerr`` values for plotting or
+residuals:
+
+.. code-block:: python3
+
+    import numpy as np
+    from hist import Hist, intervals
+
+    h = Hist.new.Reg(4, 0, 4, name="x").Double()
+    h.fill([0.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5])
+
+    # Unweighted Garwood interval: shape (2, nbins) -> [lower_bound, upper_bound]
+    interval = intervals.poisson_interval(h.values())
+    yerr = np.abs(interval - h.values())
+
+    # Weighted histograms: pass both values and variances
+    # (upper bound is NaN for bins with value == 0)
+    hw = Hist.new.Reg(2, 0, 2, name="x").Weight()
+    hw.fill([0.25, 0.75, 1.25], weight=[2.0, 3.0, 4.0])
+    w_interval = intervals.poisson_interval(hw.values(), hw.variances())
+    w_yerr = np.abs(w_interval - hw.values())
+
+See also :func:`hist.intervals.clopper_pearson_interval` for binomial
+efficiency intervals and :func:`hist.intervals.ratio_uncertainty` for ratio
+uncertainties.
+
+Uncertainties for densities
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``h.density()`` divides bin values by ``total = np.sum(h.values()) * areas``,
+where ``areas`` is the product of bin widths along each axis. Scaling the bin
+uncertainties by the same factor gives the corresponding density uncertainties
+(treating the total normalization as a fixed scale factor, matching
+``h.plot(density=True, histtype="errorbar")``):
+
+.. code-block:: python3
+
+    import functools
+    import operator
+    import numpy as np
+    from hist import Hist, intervals
+
+    hw = Hist.new.Reg(4, 0, 8, name="x").Weight()
+    hw.fill([1.0, 3.0, 3.0, 5.0, 7.0], weight=[1.0, 2.0, 3.0, 4.0, 2.0])
+
+    areas = functools.reduce(operator.mul, hw.axes.widths)
+    total = np.sum(hw.values()) * areas
+
+    # Symmetric density uncertainties
+    density = hw.density()
+    density_err = np.sqrt(hw.variances()) / total
+
+    # Scaled asymmetric Poisson error bars for density
+    w_interval = intervals.poisson_interval(hw.values(), hw.variances())
+    density_yerr = np.abs(w_interval - hw.values()) / total
+
+For bin-width-normalized counts without unit-area normalization
+(``hw.values() / areas``), divide only by ``areas``
+(``np.sqrt(hw.variances()) / areas``). When plotting directly,
+``h.plot(histtype="errorbar")`` computes error bars automatically (use
+``w2method="sqrt"`` for symmetric :math:`\sqrt{\text{variance}}` errors or
+``w2method="poisson"`` for Poisson intervals).
