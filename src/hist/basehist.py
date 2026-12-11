@@ -419,11 +419,13 @@ class BaseHist(_Histogram[S], Generic[S], metaclass=MetaConstructor, family=hist
                 )
         # Multiple args: broadcast and flatten!
         else:
-            inputs = (*args, *kwargs.values(), *non_user_kwargs.values())
+            # Match positional fills: the first array can select the broadcast backend.
+            keys = sorted(kwargs, key=self._name_to_index)
+            inputs = (*args, *(kwargs[k] for k in keys), *non_user_kwargs.values())
             broadcast = interop.broadcast_and_flatten(inputs)
             user_args_broadcast = broadcast[: len(args)]
             user_kwargs_broadcast = dict(
-                zip(kwargs, broadcast[len(args) : len(args) + len(kwargs)], strict=True)
+                zip(keys, broadcast[len(args) : len(args) + len(keys)], strict=True)
             )
             non_user_kwargs_broadcast = dict(
                 zip(non_user_kwargs, broadcast[len(args) + len(kwargs) :], strict=True)

@@ -419,6 +419,24 @@ def test_ak_fill_flattened():
     h.fill_flattened(x=ark, cat="A")
 
 
+@pytest.mark.parametrize("n_events", [2, 3])
+def test_fill_flattened_keyword_order(named_hist, n_events):
+    ak = pytest.importorskip("awkward")
+    channel = np.arange(2)
+    readings = np.arange(n_events * 2).reshape(n_events, 2)
+    adc = ak.Array(readings.tolist())
+    axes = (axis.Integer(0, 2, name="channel"), axis.Integer(0, 6, name="adc"))
+
+    expected = named_hist(*axes).fill(
+        channel=np.tile(channel, n_events), adc=readings.ravel()
+    )
+    for values in ({"channel": channel, "adc": adc}, {"adc": adc, "channel": channel}):
+        result = named_hist(*axes).fill_flattened(**values)
+        np.testing.assert_array_equal(
+            result.values(flow=True), expected.values(flow=True)
+        )
+
+
 def test_pandas_fill_flattened(named_hist):
     pd = pytest.importorskip("pandas")
 
