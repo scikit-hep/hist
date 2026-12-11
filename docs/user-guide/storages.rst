@@ -147,7 +147,8 @@ to calculate the squared weights yourself:
 ``Double()`` also accepts weighted fills, but it stores only the sum of weights.
 After such a fill, ``.variances()`` returns ``None``. Choose ``Weight()`` before
 filling if you need weighted uncertainties; changing storage afterward cannot
-recover the sum of squared weights.
+recover the sum of squared weights. See :ref:`usage-uncertainties` for computing
+symmetric errors, Poisson intervals, and density uncertainties directly.
 
 
 MultiCell
