@@ -851,6 +851,10 @@ class BaseHist(_Histogram[S], Generic[S], metaclass=MetaConstructor, family=hist
         """
         Plot a 1D histogram and its ratio to another histogram or a fitted model.
 
+        When comparing histograms, ``histplot_*`` keyword arguments or a
+        ``histplot_kw`` dictionary set mplhep styles for both main-panel
+        histograms, for example ``histplot_kw={"histtype": "fill", "yerr": False}``.
+
         Return a tuple of artists following a structure of
         ``(main_ax_artists, subplot_ax_artists)``
 

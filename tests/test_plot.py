@@ -915,6 +915,45 @@ def test_plot1d_legend_1d_histogram():
     plt.close(fig)
 
 
+@pytest.mark.parametrize(
+    "style",
+    [
+        {
+            "histplot_histtype": "fill",
+            "histplot_alpha": 0.35,
+            "histplot_yerr": False,
+        },
+        {"histplot_kw": {"histtype": "fill", "alpha": 0.35, "yerr": False}},
+    ],
+)
+def test_plot_ratio_histogram_styles(style):
+    numerator = (
+        Hist.new.Reg(3, 0, 3).Double().fill(np.repeat([0.5, 1.5, 2.5], [5, 10, 15]))
+    )
+    denominator = Hist.new.Reg(3, 0, 3).Double().fill(np.repeat([0.5, 1.5, 2.5], 10))
+    fig = plt.figure()
+    try:
+        main_artists, ratio_artists = numerator.plot_ratio(
+            denominator,
+            rp_num_label="Numerator",
+            rp_denom_label="Denominator",
+            rp_ylim=(0, 2),
+            **style,
+        )
+        for artists, label in zip(
+            main_artists, ["Numerator", "Denominator"], strict=True
+        ):
+            assert artists[0].stairs.get_fill()
+            assert artists[0].stairs.get_alpha() == 0.35
+            assert artists[0].stairs.get_label() == label
+            assert artists[0].errorbar is None
+        np.testing.assert_allclose(
+            ratio_artists.errorbar.lines[0].get_ydata(), [0.5, 1, 1.5]
+        )
+    finally:
+        plt.close(fig)
+
+
 def test_plot_ratio_misalignment():
     import numpy as np
 
