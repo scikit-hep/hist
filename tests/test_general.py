@@ -1080,8 +1080,35 @@ def test_fill_missing_axis_reports_axis_name():
         axis.Regular(5, 0, 1, name="y"),
     )
 
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match=r"missing values for 'y'\. Expected one"):
         h.fill(x=[0.1, 0.2])
+
+
+def test_fill_axis_given_twice_is_not_reported_as_missing():
+    h = Hist(
+        axis.Regular(5, 0, 1, name="x"),
+        axis.Regular(5, 0, 1, name="y"),
+    )
+
+    with pytest.raises(TypeError, match="given both positionally and by name") as err:
+        h.fill([0.1], [0.2], x=[0.3])
+    assert "missing" not in str(err.value)
+
+    with pytest.raises(
+        TypeError,
+        match=r"values for 'x' were given both positionally and by name; "
+        r"missing values for 'y'",
+    ):
+        h.fill([0.1], x=[0.3])
+
+
+def test_fill_missing_unnamed_axis_uses_index():
+    h = Hist(axis.Regular(5, 0, 1, name="x"), axis.Regular(5, 0, 1))
+
+    with pytest.raises(
+        TypeError, match=r"missing values for axis 1\. .* of 'x', axis 1$"
+    ):
+        h.fill(x=[0.1])
 
 
 def test_copy_keeps_name_label() -> None:
