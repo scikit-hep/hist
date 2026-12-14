@@ -4,6 +4,8 @@
 
 Fixes:
 
+* `ratio_uncertainty` no longer overflows when combining integer counts
+  for `"poisson-ratio"` intervals.
 * `Hist.from_columns` builds an `IntCategory` axis from NumPy integer arrays
   instead of raising `TypeError`.
 * `Stack` supports `/` and `/=` with a scalar or array, like `*` and `*=`.

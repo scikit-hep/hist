@@ -201,6 +201,21 @@ def test_ratio_uncertainty():
         intervals.ratio_uncertainty(num, denom, uncertainty_type="fail")
 
 
+@pytest.mark.parametrize("dtype", [np.int8, np.uint8, np.int16, np.uint16, np.int32])
+def test_poisson_ratio_integer_overflow(dtype):
+    limit = np.iinfo(dtype).max
+    num = np.array([limit // 2 + 1, limit], dtype=dtype)
+    denom = np.array([limit // 2 + 1, 2], dtype=dtype)
+    expected = intervals.ratio_uncertainty(
+        num.astype(float), denom.astype(float), "poisson-ratio"
+    )
+
+    # The combined count and the upper beta shape (num + 1) must not wrap.
+    result = intervals.ratio_uncertainty(num, denom, "poisson-ratio")
+    assert np.all(np.isfinite(result))
+    np.testing.assert_allclose(result, expected)
+
+
 def test_valid_efficiency_ratio_uncertainty(hist_fixture):
     """
     Test that the upper bound for the error interval does not exceed unity

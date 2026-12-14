@@ -153,6 +153,8 @@ def ratio_uncertainty(
         ratio_uncert = np.abs(poisson_interval(ratio, ratio_variance) - ratio)
     elif uncertainty_type == "poisson-ratio":
         # Details: see https://github.com/scikit-hep/hist/issues/279
+        # Both the combined count and the beta shape num + 1 can overflow.
+        num = np.asarray(num, dtype=float)
         p_lim = clopper_pearson_interval(num, num + denom)
         with np.errstate(divide="ignore", invalid="ignore"):
             r_lim: np.typing.NDArray[Any] = p_lim / (1 - p_lim)
