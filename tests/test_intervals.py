@@ -244,3 +244,16 @@ def test_poisson_interval_native_integer_histogram():
     )
     assert result[0, 3] == 0
     assert np.isnan(result[1, 3])
+
+
+@pytest.mark.parametrize("count", [0.0, 4.0])
+@pytest.mark.parametrize("weighted", [False, True])
+def test_poisson_interval_scalar_array(count, weighted):
+    values = np.array(count)
+    variances = np.array(2 * count) if weighted else None
+    result = intervals.poisson_interval(values, variances)
+    expected = intervals.poisson_interval(
+        values[None], variances[None] if variances is not None else None
+    )
+    assert result.shape == (2,)
+    np.testing.assert_allclose(result, expected[:, 0])

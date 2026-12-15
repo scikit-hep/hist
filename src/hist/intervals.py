@@ -61,7 +61,6 @@ def poisson_interval(
         coverage = stats.norm.cdf(1) - stats.norm.cdf(-1)
     if variances is None:
         interval_min = stats.chi2.ppf((1 - coverage) / 2, 2.0 * values) / 2.0
-        interval_min[values == 0.0] = 0.0  # chi2.ppf produces NaN for values=0
         interval_max = stats.chi2.ppf((1 + coverage) / 2, 2.0 * (values + 1.0)) / 2.0
     else:
         scale = np.ones_like(values, dtype=float)
@@ -69,12 +68,17 @@ def poisson_interval(
         np.divide(variances, values, out=scale, where=mask)
         counts: np.typing.NDArray[Any] = values / scale
         interval_min = scale * stats.chi2.ppf((1 - coverage) / 2, 2 * counts) / 2.0
-        interval_min[values == 0.0] = 0.0  # chi2.ppf produces NaN for values=0
         interval_max = (
             scale * stats.chi2.ppf((1 + coverage) / 2, 2 * (counts + 1)) / 2.0
         )
-        interval_max[values == 0.0] = np.nan
-    return np.stack((interval_min, interval_max))
+
+    # For scalar counts the quantiles are scalars. Stack before masking so
+    # the bounds are writable for any input dimension.
+    interval = np.stack((interval_min, interval_max))
+    interval[0, values == 0.0] = 0.0  # chi2.ppf produces NaN for values=0
+    if variances is not None:
+        interval[1, values == 0.0] = np.nan
+    return interval
 
 
 def clopper_pearson_interval(
