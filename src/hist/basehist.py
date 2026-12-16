@@ -39,7 +39,7 @@ from .storage import Storage
 from .svgplots import html_hist, svg_hist_1d, svg_hist_1d_c, svg_hist_2d
 
 if typing.TYPE_CHECKING:
-    from builtins import ellipsis
+    from types import EllipsisType
 
     import matplotlib.axes
     from mplhep.plot import Hist1DArtists, Hist2DArtists
@@ -53,7 +53,7 @@ class SupportsLessThan(Protocol):
 
 
 InnerIndexing = Union[
-    SupportsIndex, str, Callable[[bh.axis.Axis], int], slice, "ellipsis"
+    SupportsIndex, str, Callable[[bh.axis.Axis], int], slice, "EllipsisType"
 ]
 IndexingWithMapping = InnerIndexing | Mapping[int | str, InnerIndexing]
 IndexingExpr = IndexingWithMapping | tuple[IndexingWithMapping, ...]
