@@ -185,7 +185,7 @@ class Stack(Generic[S]):
 
     def __repr__(self) -> str:
         names = ", ".join(repr(getattr(h, "name", f"H{i}")) for i, h in enumerate(self))
-        h = repr(self[0]) if len(self) else "Empty stack"
+        h = self[0]._repr_(with_name=False) if len(self) else "Empty stack"
         return f"{self.__class__.__name__}<({names}) of {h}>"
 
     def __eq__(self, other: object) -> bool:
