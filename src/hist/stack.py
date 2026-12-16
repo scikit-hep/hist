@@ -283,11 +283,14 @@ class Stack(Generic[S]):
             h -= other  # noqa: PLW2901
         return self
 
-    def project(self, *args: int | str) -> Self:
+    def project(self, *args: int | str, flow: bool = True) -> Self:
         """
-        Project the Stack onto a new axes.
+        Project each histogram in the Stack onto the given axes.
+
+        By default, flow bins of the removed axes contribute to the projection.
+        Pass ``flow=False`` to exclude them (requires boost-histogram 1.8+).
         """
-        return self.__class__(*(h.project(*args) for h in self))
+        return self.__class__(*(h.project(*args, flow=flow) for h in self))
 
 
 def __dir__() -> tuple[str, ...]:

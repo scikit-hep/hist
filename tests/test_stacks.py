@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import importlib.metadata
 from unittest.mock import MagicMock
 
 import numpy as np
+import packaging.version
 import pytest
 from pytest import approx
 
@@ -379,6 +381,23 @@ def test_project():
     s = s.project("first")
 
     assert s[0].values() == approx(2 * np.ones(10))
+
+
+@pytest.mark.skipif(
+    packaging.version.Version(importlib.metadata.version("boost_histogram"))
+    < packaging.version.Version("1.8"),
+    reason="flow= requires boost-histogram 1.8+",
+)
+def test_project_flow(named_hist):
+    h = named_hist(axis.Regular(1, 0, 1, name="x"), axis.Regular(1, 0, 1, name="y"))
+    h.fill(x=[-1, 0.5, 0.5, 0.5], y=[0.5, 0.5, -1, 2])
+    stack = Stack.from_dict({"one": h, "two": h + h})
+
+    # Only the flow bins of the removed axis should be excluded.
+    projected = stack.project("x", flow=False)
+    assert projected["one"].values(flow=True) == approx([1, 1, 0])
+    assert projected["two"].values(flow=True) == approx([2, 2, 0])
+    assert stack.project("x")["one"].values(flow=True) == approx([1, 3, 0])
 
 
 def test_set_item():
