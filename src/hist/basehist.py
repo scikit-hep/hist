@@ -237,6 +237,39 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
 
         return None
 
+    def __repr__(self) -> str:
+        return self._repr_(with_name=True)
+
+    def _repr_(self, *, with_name: bool) -> str:
+        """
+        Like boost-histogram's repr, with the name and label of the histogram,
+        and without the placeholder "Axis N" labels of unnamed axes.
+        """
+        args = []
+        for i, ax in enumerate(self.axes):
+            ax_args = ax._repr_args_()
+            if not ax.name and ax.label == f"Axis {i}":
+                ax_args.remove(f"label={ax.label!r}")
+            args.append(f"{ax.__class__.__name__}({', '.join(ax_args)})")
+        args.append(f"storage={self.storage}")
+        if with_name:
+            args += [
+                f"{key}={value!r}"
+                for key in ("name", "label")
+                if (value := getattr(self, key, None))
+            ]
+
+        sep = ",\n  " if len(self.axes) > 1 else ", "
+        start = "\n  " if len(self.axes) > 1 else ""
+        ret = f"{self.__class__.__name__}({start}{sep.join(args)})"
+
+        if outer := self.sum(flow=True):
+            inner = self.sum(flow=False)
+            ret += f" # Sum: {inner}"
+            if inner != outer:
+                ret += f" ({outer} with flow)"
+        return ret
+
     def _name_to_index(self, name: str) -> int:
         """
             Transform axis name to axis index, given axis name, return axis \
