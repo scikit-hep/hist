@@ -39,10 +39,9 @@ keywords = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "boost-histogram>=1.7,<1.9",
+    "boost-histogram>=1.7.2,<1.9",
     "histoprint>=2.3.0",
     'numpy>=1.23.2',
-    'packaging>=23',
 ]
 dynamic = ["version"]
 

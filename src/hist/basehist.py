@@ -15,7 +15,6 @@ __lazy_modules__ = {
 
 import fnmatch
 import functools
-import importlib.metadata
 import itertools
 import operator
 import typing
@@ -27,7 +26,6 @@ from typing import Any, Generic, Protocol, SupportsIndex, TypeVar
 import boost_histogram as bh
 import histoprint
 import numpy as np
-import packaging.version
 
 import hist
 
@@ -97,17 +95,8 @@ WeightedMeanHists = TypeVar(
     "WeightedMeanHists", bound="BaseHist[bh.storage.WeightedMean]"
 )
 
-bh_version = packaging.version.Version(importlib.metadata.version("boost-histogram"))
-if typing.TYPE_CHECKING or bh_version >= packaging.version.Version("1.7.1"):
-    _Histogram = bh.Histogram
-else:
 
-    class _Histogram:
-        def __class_getitem__(cls, arg):
-            return bh.Histogram
-
-
-class BaseHist(_Histogram[S], Generic[S], metaclass=MetaConstructor, family=hist):
+class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hist):
     __slots__ = ()
 
     @typing.overload
@@ -247,14 +236,6 @@ class BaseHist(_Histogram[S], Generic[S], metaclass=MetaConstructor, family=hist
             return str(html_hist(self, svg_hist_2d))
 
         return None
-
-    def __repr__(self) -> str:
-        # Workaround for boost-histogram 1.7.0 and 1.7.1 having a 0
-        old_repr = super().__repr__()
-        if "MultiCell(0)" in old_repr:
-            nelem = self._hist.nelem()
-            return old_repr.replace("MultiCell(0)", f"MultiCell({nelem})")
-        return old_repr
 
     def _name_to_index(self, name: str) -> int:
         """
