@@ -119,7 +119,7 @@ class Stack(Generic[S]):
         result = type(first)(
             stack_axis,
             *(copy.deepcopy(ax) for ax in self.axes),
-            storage=first.storage_type(),
+            storage=first.storage,
         )
         for i, h in enumerate(self):
             result.view(flow=True)[i, ...] = h.view(flow=True)

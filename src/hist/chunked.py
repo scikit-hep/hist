@@ -284,7 +284,7 @@ class ChunkedHist:
 
         self._scratch_dense_hist = hist.Hist(
             *dense_axes,
-            storage=self.storage_type(),
+            storage=storage,
             name=self.name,
             label=self.label,
         )
@@ -327,7 +327,7 @@ class ChunkedHist:
         """
         chunked = cls(
             *source.axes,
-            storage=source.storage_type(),
+            storage=source.storage,
             name=source.name or "",
             label=source.label or "",
             chunks=chunks,
@@ -382,6 +382,11 @@ class ChunkedHist:
     @property
     def chunk_axis_names(self) -> tuple[str, ...]:
         return self._chunk_axis_names
+
+    @property
+    def storage(self) -> tp.Any:
+        """New storage matching the one the histogram was constructed with."""
+        return self._scratch_dense_hist.storage
 
     @property
     def dense_view_shape(self) -> tuple[int, ...]:
@@ -538,7 +543,7 @@ class ChunkedHist:
 
         merged = hist.Hist(
             *axes,
-            storage=self.storage_type(),
+            storage=self.storage,
             name=self.name,
             label=self.label,
         )
@@ -570,7 +575,7 @@ class ChunkedHist:
         """
         return type(self)(
             *self.axes,
-            storage=self.storage_type(),
+            storage=self.storage,
             name=self.name,
             label=self.label,
             chunks=chunks,
@@ -764,7 +769,7 @@ class ChunkedHist:
         return (
             "ChunkedHist(\n"
             f"  {axes_repr},\n"
-            f"  storage={self.storage_type()!r})"
+            f"  storage={self.storage!r})"
             f" # Chunks: {len(self)}, Bytes: {byte_str}"
         )
 

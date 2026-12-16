@@ -11,6 +11,14 @@ Fixes:
   instead of raising `TypeError`.
 * `ChunkedHist.to_hist()` keeps unset category axis labels empty, so the
   result can be added to the `Hist` it came from.
+* `Stack.to_hist()`, `ChunkedHist`, and the HTML repr keep the number of
+  elements of `MultiCell` storage, instead of using `MultiCell(0)`.
+  `ChunkedHist` has a new `.storage` property.
+
+Internal:
+
+* Require boost-histogram 1.7.2+ and remove workarounds for 1.7.0 and 1.7.1.
+  `packaging` is no longer a runtime dependency.
 
 ## Version 2.12.1
 
