@@ -952,8 +952,9 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
         """
         Expand all categorical axes into a dict of histograms.
 
-        One histogram is produced for every combination of categories. The
-        ``name`` callable receives the category values, one per categorical
+        One histogram is produced for every combination of categories.
+        If all axes are categorical, the results are zero-dimensional histograms.
+        The ``name`` callable receives the category values, one per categorical
         axis, and returns the key; the default joins them with ``_``.
         Keys must be unique across all combinations, including empty groups.
         A duplicate key raises ``ValueError``; pass ``name`` to choose unique keys.
@@ -972,6 +973,9 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
             def name(*cats: int | str) -> str:
                 return "_".join(str(c) for c in cats)
 
+        # Selecting a bin on every axis returns a scalar or accumulator. Project
+        # once to get a zero-dimensional template with the same storage and metadata.
+        template = self.project() if len(cat_axes) == self.ndim else None
         result: dict[str, Self] = {}
         for cats in itertools.product(*(self.axes[i] for i in cat_axes)):
             key = name(*cats)
@@ -985,7 +989,11 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
                     self.axes[i].name or i: bh.loc(c)
                     for i, c in zip(cat_axes, cats, strict=True)
                 }
-                h: Self = self[index]  # type: ignore[assignment]
+                if template is None:
+                    h: Self = self[index]  # type: ignore[assignment]
+                else:
+                    h = template.copy(deep=False)
+                    h[()] = self[index]
             h.name = key
             result[key] = h
         return result
