@@ -154,8 +154,20 @@ Integer axis
 .. py:function:: hist.axis.Integer(start, stop, name, label, *, metadata="", underflow=True, overflow=True, circular=False, growth=False)
    :noindex:
 
-   This could be mimicked with a regular axis, but is simpler and slightly faster. Bins are whole integers only,
-   so there is no need to specify the number of bins.
+   An integer axis has one bin per integer from ``start`` up to, but not
+   including, ``stop``, so no bin count is needed. Use it for consecutive
+   integer values when each value needs its own bin. A regular axis uses
+   floating-point arithmetic: even when its bins are one unit wide, a
+   value exactly at an integer boundary can round into a neighboring bin.
+
+.. code-block:: python3
+
+   import hist
+
+   integer_axis = hist.axis.Integer(0, 50)
+   h = hist.Hist(integer_axis).fill([28, 29, 30])
+   assert integer_axis.index(29) == 29
+   assert h.values()[28:31].tolist() == [1.0, 1.0, 1.0]
 
 One common use for an integer axis could be a true/false axis:
 
