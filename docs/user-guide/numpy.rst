@@ -15,11 +15,17 @@ You can access the storage of any Histogram using ``.view()``, see
 NumPy tuple output
 ^^^^^^^^^^^^^^^^^^
 
-You can directly convert a histogram into the tuple of outputs that
-``np.histogram*`` would give you using ``.to_numpy()`` or
-``.to_numpy(flow=True)`` on any histogram.  This returns
-``edges[0], edges[1], ..., values``, and the edges are NumPy-style (upper edge
-inclusive).
+``.to_numpy()`` returns the bin values first, followed by one array of bin
+edges per axis, in axis order. The edges are NumPy-style (upper edge
+inclusive). Use ``.to_numpy(flow=True)`` to include flow bins.
+
+.. code-block:: pycon
+
+   >>> from hist import Hist
+   >>> h = Hist.new.Reg(2, 0, 2).Reg(3, 0, 3).Double()
+   >>> values, xedges, yedges = h.to_numpy()
+   >>> values.shape, xedges.shape, yedges.shape
+   ((2, 3), (3,), (4,))
 
 NumPy adaptors
 --------------
