@@ -76,17 +76,27 @@ def destructure(obj: Any) -> dict[str, Any] | None:
 
 def broadcast_and_flatten(
     args: Sequence[Any],
+    *,
+    n_named_axes: int = 0,
 ) -> tuple[str | np.typing.NDArray[Any], ...]:
     """
     Convert the given histogram-module arrays into a set of consistent 1D NumPy arrays
     for histogram filling. For NumPy this entails broadcasting and flattening.
 
+    For keyword-only fills, ``n_named_axes`` counts the coordinate inputs before weight and sample.
     This skips passing strings to the backend, they are left inplace.
     """
 
     non_strings = [x for x in args if not isinstance(x, str)]
+    modules = list(find_histogram_modules(*non_strings))
+    if n_named_axes and any(m is not modules[0] for m in modules[1:]):
+        non_strings, modules = _prepare_named_axes(
+            non_strings,
+            [x for x in args[:n_named_axes] if not isinstance(x, str)],
+            modules,
+        )
     # NumPy is the fallback for inputs no module claims (lists, tuples, scalars)
-    backends = [m.broadcast_and_flatten for m in find_histogram_modules(*non_strings)]
+    backends = [m.broadcast_and_flatten for m in modules]
     for backend in [*backends, _numpy_broadcast_and_flatten]:
         result = backend(non_strings)
         if result is not NotImplemented:
@@ -95,6 +105,41 @@ def broadcast_and_flatten(
 
     msg = f"No histogram module found for {args!r}"
     raise TypeError(msg)
+
+
+def _prepare_named_axes(
+    args: list[Any],
+    axes: Sequence[Any],
+    modules: list[HistogramModuleProtocol[Any, Any]],
+) -> tuple[list[Any], list[HistogramModuleProtocol[Any, Any]]]:
+    awkward_array = getattr(sys.modules.get("awkward"), "Array", None)
+    if not isinstance(awkward_array, type):
+        return args, modules
+    widths = {x.size for x in axes if isinstance(x, np.ndarray) and x.ndim == 1}
+    rows = [
+        i
+        for i, x in enumerate(axes)
+        if isinstance(x, awkward_array) and getattr(x, "ndim", None) == 2
+    ]
+    if not widths or not rows or any(isinstance(x, np.ma.MaskedArray) for x in args):
+        return args, modules
+    native = getattr(awkward_array, "_histogram_module_", None)
+    if native is None or any(
+        m is not NumpyHistogramModule and m is not native for m in modules
+    ):
+        return args, modules
+    try:
+        arrays = [np.asarray(x) for x in args]
+        np.broadcast_shapes(*(x.shape for x in arrays))
+    except (TypeError, ValueError):
+        if any(len(axes[i]) in widths for i in rows):
+            # A per-event vector can still broadcast from the left.
+            return args, [native, NumpyHistogramModule]
+    else:
+        if any(arrays[i].shape[-1] in widths for i in rows):
+            # A fixed-width row has one reading for each label on the trailing axis.
+            return arrays, [NumpyHistogramModule]
+    return args, modules
 
 
 def _numpy_broadcast_and_flatten(

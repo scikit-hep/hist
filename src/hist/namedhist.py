@@ -109,15 +109,9 @@ class NamedHist(BaseHist[S], Generic[S], family=hist):
             non_user_kwargs_broadcast = dict(
                 zip(non_user_kwargs, broadcast[len(destructured) :], strict=True)
             )
-        # Multiple args: broadcast and flatten!
         else:
-            inputs = (*kwargs.values(), *non_user_kwargs.values())
-            broadcast = interop.broadcast_and_flatten(inputs)
-            user_kwargs_broadcast = dict(
-                zip(kwargs, broadcast[: len(kwargs)], strict=True)
-            )
-            non_user_kwargs_broadcast = dict(
-                zip(non_user_kwargs, broadcast[len(kwargs) :], strict=True)
+            return super().fill_flattened(
+                weight=weight, sample=sample, threads=threads, **kwargs
             )
         return self.fill(
             **user_kwargs_broadcast,

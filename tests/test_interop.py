@@ -419,6 +419,67 @@ def test_ak_fill_flattened():
     h.fill_flattened(x=ark, cat="A")
 
 
+@pytest.mark.parametrize(
+    ("n_events", "labels", "flat_labels"),
+    [
+        (2, [0, 1], [0, 1, 0, 1]),
+        (3, [0, 1], [0, 1, 0, 1, 0, 1]),
+        (3, [1, 0, 1], [1, 1, 0, 0, 1, 1]),
+    ],
+    ids=["square", "per-channel", "per-event"],
+)
+@pytest.mark.parametrize("adc_first", [False, True])
+def test_fill_flattened_keyword_order(
+    named_hist, n_events, labels, flat_labels, adc_first
+):
+    ak = pytest.importorskip("awkward")
+    channel = np.array(labels)
+    readings = np.arange(n_events * 2).reshape(n_events, 2)
+    adc = ak.Array(readings.tolist())
+    axes = (axis.Integer(0, 2, name="channel"), axis.Integer(0, 6, name="adc"))
+    if adc_first:
+        axes = axes[::-1]
+
+    expected = named_hist(*axes).fill(channel=flat_labels, adc=readings.ravel())
+    for values in ({"channel": channel, "adc": adc}, {"adc": adc, "channel": channel}):
+        result = named_hist(*axes).fill_flattened(**values)
+        np.testing.assert_array_equal(
+            result.values(flow=True), expected.values(flow=True)
+        )
+
+
+def test_fill_flattened_memmap_labels(tmp_path):
+    ak = pytest.importorskip("awkward")
+    labels = np.memmap(tmp_path / "channels", dtype=int, mode="w+", shape=(2,))
+    labels[:] = [0, 1]
+    h = hist.Hist.new.Int(0, 6, name="adc").Int(0, 2, name="channel").Double()
+    expected = h.copy().fill(adc=np.arange(6), channel=[0, 1] * 3)
+    h.fill_flattened(adc=ak.Array([[0, 1], [2, 3], [4, 5]]), channel=labels)
+    np.testing.assert_array_equal(h.values(flow=True), expected.values(flow=True))
+
+
+def test_fill_flattened_custom_backend_precedence():
+    ak = pytest.importorskip("awkward")
+
+    class OffsetModule:
+        @staticmethod
+        def broadcast_and_flatten(args):
+            arrays = [np.asarray(x) for x in args]
+            arrays[0] = arrays[0] + 1
+            return tuple(x.ravel() for x in np.broadcast_arrays(*arrays))
+
+    class Offset(np.ndarray):
+        _histogram_module_ = OffsetModule
+
+    h = hist.Hist(*(axis.Integer(0, 2, name=k) for k in ("ch", "adc", "offset")))
+    h.fill_flattened(
+        offset=np.zeros(2, dtype=int).view(Offset),
+        ch=np.arange(2),
+        adc=ak.Array([[0, 1], [1, 0]]),
+    )
+    assert h.project("offset").values().tolist() == [0, 4]
+
+
 def test_pandas_fill_flattened(named_hist):
     pd = pytest.importorskip("pandas")
 

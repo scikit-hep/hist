@@ -433,7 +433,9 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
         # Multiple args: broadcast and flatten!
         else:
             inputs = (*args, *kwargs.values(), *non_user_kwargs.values())
-            broadcast = interop.broadcast_and_flatten(inputs)
+            broadcast = interop.broadcast_and_flatten(
+                inputs, n_named_axes=0 if args else len(kwargs)
+            )
             user_args_broadcast = broadcast[: len(args)]
             user_kwargs_broadcast = dict(
                 zip(kwargs, broadcast[len(args) : len(args) + len(kwargs)], strict=True)
