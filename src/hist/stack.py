@@ -121,8 +121,16 @@ class Stack(Generic[S]):
             *(copy.deepcopy(ax) for ax in self.axes),
             storage=first.storage,
         )
+        view = result.view(flow=True)
+        if isinstance(first.storage, bh.storage.MultiCell):
+            # MultiCell puts the cell index before the histogram axes.
+            view = view.swapaxes(0, 1)
         for i, h in enumerate(self):
-            result.view(flow=True)[i, ...] = h.view(flow=True)
+            source = h.view(flow=True)
+            if source.shape != view.shape[1:]:
+                msg = "Stack histograms must have the same storage size"
+                raise ValueError(msg)
+            view[i, ...] = source
         result._variance_known = all(h._variance_known for h in self)
         return result
 
