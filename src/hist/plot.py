@@ -55,6 +55,12 @@ class RatioBarArtists(NamedTuple):
     bar: matplotlib.container.BarContainer
 
 
+class RatioStepArtists(NamedTuple):
+    line: matplotlib.lines.Line2D
+    stairs: matplotlib.patches.StepPatch
+    errorbar: matplotlib.container.ErrorbarContainer
+
+
 class PullArtists(NamedTuple):
     bar: matplotlib.container.BarContainer
     patch_artist: list[matplotlib.patches.Rectangle]
@@ -62,7 +68,7 @@ class PullArtists(NamedTuple):
 
 MainAxisArtists: TypeAlias = FitResultArtists | Hist1DArtists
 
-RatioArtists = RatioErrorbarArtists | RatioBarArtists
+RatioArtists = RatioErrorbarArtists | RatioBarArtists | RatioStepArtists
 RatiolikeArtists = RatioArtists | PullArtists
 
 
@@ -429,10 +435,12 @@ def plot_ratio_array(
         on the ration plot.
         Default is 1.0.
 
-    uncert_draw_type : {"line", "bar"}, optional
+    uncert_draw_type : {"line", "bar", "step"}, optional
         Defines how uncertainty is drawn on the ration plot.
         If "line", uncertainty is shown as error bars.
         If "bar", uncertainty is shown as bars.
+        If "step", ratios are drawn as steps spanning the bin edges, with
+        uncertainty bars at the bin centers.
         Default is "line".
 
     ylim : tuple of float, optional
@@ -455,7 +463,7 @@ def plot_ratio_array(
     )
 
     # Type now due to control flow
-    axis_artists: RatioErrorbarArtists | RatioBarArtists
+    axis_artists: RatioArtists
 
     uncert_draw_type = kwargs.pop("uncert_draw_type", "line")
     if uncert_draw_type == "line":
@@ -493,6 +501,15 @@ def plot_ratio_array(
             zorder=bar_zorder,
         )
         axis_artists = RatioBarArtists(central_value_artist, _ratio_points, bar_artists)
+    elif uncert_draw_type == "step":
+        stairs = ax.stairs(ratio, hist_.axes[0].edges, baseline=None, color="black")
+        errorbar_artists = ax.errorbar(
+            hist_.axes[0].centers, ratio, yerr=ratio_uncert, fmt="none", color="black"
+        )
+        axis_artists = RatioStepArtists(central_value_artist, stairs, errorbar_artists)
+    else:
+        msg = f"Unknown uncert_draw_type: {uncert_draw_type!r}. Expected 'line', 'bar', or 'step'."
+        raise ValueError(msg)
 
     ratio_ylim = kwargs.pop("ylim", None)
     if ratio_ylim is None:

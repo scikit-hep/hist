@@ -2,6 +2,11 @@
 
 ## In progress
 
+Features:
+
+* Ratio plots support `rp_uncert_draw_type="step"` for bin-spanning steps
+  with uncertainty bars at the bin centers.
+
 Fixes:
 
 * `Hist.from_columns` builds an `IntCategory` axis from NumPy integer arrays
