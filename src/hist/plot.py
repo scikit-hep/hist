@@ -596,6 +596,11 @@ def _plot_ratiolike(
         function :`plot_ratio_array` and control the appearance and behavior
         of the ratio plot (y-axis limits and the drawing style of uncertainty).
 
+    histplot_* : optional
+        Keyword arguments prefixed with ``histplot_`` are forwarded to
+        mplhep's ``histplot`` for both histograms when comparing histograms.
+        A ``histplot_kw`` dictionary can also supply these options.
+
     eb_* : optional
         Keyword arguments prefixed with ``eb_`` are forwarded to
         Matplotlib error bar plotting functions and controls the
@@ -674,6 +679,8 @@ def _plot_ratiolike(
     # patch plot keyword arguments
     pp_kwargs = _filter_dict(kwargs, "pp_")
 
+    histplot_kwargs = _filter_dict(kwargs, "histplot_")
+
     # Judge whether some arguments are left
     if kwargs:
         msg = f"{set(kwargs)}' not needed"
@@ -725,8 +732,12 @@ def _plot_ratiolike(
     else:
         compare_values = other.values()
 
-        self_artists = histplot(self, ax=main_ax, label=rp_kwargs["num_label"])
-        other_artists = histplot(other, ax=main_ax, label=rp_kwargs["denom_label"])
+        self_artists = histplot(
+            self, ax=main_ax, label=rp_kwargs["num_label"], **histplot_kwargs
+        )
+        other_artists = histplot(
+            other, ax=main_ax, label=rp_kwargs["denom_label"], **histplot_kwargs
+        )
 
         main_ax_artists = self_artists, other_artists
 

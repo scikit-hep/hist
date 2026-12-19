@@ -2,6 +2,11 @@
 
 ## In progress
 
+Features:
+
+* Ratio plots accept `histplot_*` options or a `histplot_kw` dictionary to
+  customize the main-panel histogram styles.
+
 Fixes:
 
 * `Hist.from_columns` builds an `IntCategory` axis from NumPy integer arrays
