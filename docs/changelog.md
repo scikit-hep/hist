@@ -16,6 +16,8 @@ Fixes:
   `ChunkedHist` has a new `.storage` property.
 * The repr of a histogram shows its `name` and `label`, and no longer shows
   the placeholder `Axis N` labels given to unnamed, unlabeled axes.
+* `fill()` reports an axis given both positionally and by name, instead of
+  claiming an empty list of axes is missing, and names unnamed axes by index.
 
 Internal:
 

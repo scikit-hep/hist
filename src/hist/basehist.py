@@ -19,7 +19,7 @@ import itertools
 import operator
 import typing
 import warnings
-from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
 from types import EllipsisType
 from typing import Any, Generic, Protocol, SupportsIndex, TypeVar
 
@@ -364,15 +364,27 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
         }
 
         if set(data_dict) != set(range(len(args), self.ndim)):
-            expected = set(range(len(args), self.ndim))
-            provided = set(data_dict)
 
-            missing = expected - provided
-            missing_values = [self.axes[i].name for i in missing]
+            def describe(indices: Iterable[int]) -> str:
+                return ", ".join(
+                    repr(self.axes[i].name) if self.axes[i].name else f"axis {i}"
+                    for i in sorted(indices)
+                )
+
+            problems = []
+            duplicated = {i for i in data_dict if i < len(args)}
+            if duplicated:
+                problems.append(
+                    f"values for {describe(duplicated)} were given both "
+                    "positionally and by name"
+                )
+            missing = set(range(len(args), self.ndim)) - set(data_dict)
+            if missing:
+                problems.append(f"missing values for {describe(missing)}")
 
             msg_0 = (
-                f"Missing values for single/multiple axis : {missing_values}."
-                f"Expected axes : {[ax.name for ax in self.axes]}"
+                f"Cannot fill: {'; '.join(problems)}. "
+                f"Expected one value for each of {describe(range(self.ndim))}"
             )
             raise TypeError(msg_0)
 
