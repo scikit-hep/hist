@@ -203,3 +203,31 @@ def test_namedhist_matches_hist():
 def test_unnamed_axes_keep_positional_keys():
     h = Hist(axis.StrCategory(["a"]), axis.Regular(2, 0, 1))
     assert h.fill(["a"], [0.25]).expand_cats()["a"].values().tolist() == [1.0, 0.0]
+
+
+def test_only_categorical_axis():
+    h = Hist(axis.StrCategory(["a", "b"])).fill(["a", "a"])
+
+    groups = h.expand_cats()
+
+    assert groups["a"].shape == groups["b"].shape == ()
+    assert groups["a"].name == "a"
+    assert groups["a"].sum() == 2
+    assert groups["b"].sum() == 0
+
+
+def test_only_categorical_axes_weighted():
+    h = NamedHist(
+        axis.StrCategory(["a", "b"], name="s"),
+        axis.IntCategory([4, 7], name="n"),
+        storage=storage.Weight(),
+    ).fill(s=["a", "a", "b"], n=[4, 4, 7], weight=[2, 3, 1])
+
+    groups = h.expand_cats()
+
+    assert groups.keys() == {"a_4", "a_7", "b_4", "b_7"}
+    assert isinstance(groups["a_4"], NamedHist)
+    assert groups["a_4"].sum().value == 5
+    assert groups["a_4"].sum().variance == 13
+    assert groups["a_7"].sum().value == 0
+    assert groups["b_7"].sum().value == 1
