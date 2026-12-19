@@ -445,6 +445,28 @@ def test_to_hist_preserves_storage_and_flows(storage_name):
     np.testing.assert_array_equal(stack[0].view(flow=True), h.view(flow=True))
 
 
+@pytest.mark.parametrize("nelem", [2, 3])
+def test_to_hist_multicell(nelem):
+    import hist
+
+    h = Hist(
+        axis.StrCategory(["a", "b"], name="c", overflow=False),
+        axis.Regular(2, 0, 2, name="x"),
+        storage=hist.storage.MultiCell(nelem),
+    )
+    view = h.view(flow=True)
+    view[...] = np.arange(view.size).reshape(view.shape)
+    result = h.stack("c").to_hist(name="c")
+    np.testing.assert_array_equal(result.view(flow=True), view)
+
+
+def test_to_hist_rejects_different_multicell_sizes():
+    a = Hist.new.Regular(2, 0, 2).MultiCell(2)
+    b = Hist.new.Regular(2, 0, 2).MultiCell(1)
+    with pytest.raises(ValueError, match="same storage"):
+        Stack.from_dict({"a": a, "b": b}).to_hist()
+
+
 def test_to_hist_rejects_ambiguous_labels_and_storage():
     import hist
 
