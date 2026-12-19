@@ -419,6 +419,26 @@ def test_ak_fill_flattened():
     h.fill_flattened(x=ark, cat="A")
 
 
+def test_ak_fill_flattened_kwarg_order_with_numpy(named_hist):
+    ak = pytest.importorskip("awkward")
+
+    adc = ak.Array([[1, 2], [3, 4]])
+    channel = np.arange(2)
+
+    h1 = named_hist(
+        axis.Integer(0, 2, name="channel"),
+        axis.Regular(16, 0, 16, name="adc"),
+    ).fill_flattened(channel=channel, adc=adc)
+    h2 = named_hist(
+        axis.Integer(0, 2, name="channel"),
+        axis.Regular(16, 0, 16, name="adc"),
+    ).fill_flattened(adc=adc, channel=channel)
+
+    expected = [[0, 1], [0, 2], [1, 3], [1, 4]]
+    assert np.argwhere(h1.values()).tolist() == expected
+    assert np.argwhere(h2.values()).tolist() == expected
+
+
 def test_pandas_fill_flattened(named_hist):
     pd = pytest.importorskip("pandas")
 

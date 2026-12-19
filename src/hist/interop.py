@@ -49,6 +49,10 @@ def find_histogram_modules(
     Yield histogram-module objects that are known to support any of the given objects.
     """
     _register_pandas()
+    # Yield explicit `_histogram_module_` attributes before registered fallback modules
+    # (e.g. NumPy, Pandas) so rectangular Awkward arrays are not intercepted by
+    # NumPy broadcasting regardless of argument order.
+    fallback_modules: list[HistogramModuleProtocol[Any, Any]] = []
     for arg in objects:
         try:
             yield arg._histogram_module_
@@ -57,8 +61,9 @@ def find_histogram_modules(
             # registered base in the MRO.
             for cls in type(arg).__mro__:
                 if cls in _histogram_modules:
-                    yield _histogram_modules[cls]
+                    fallback_modules.append(_histogram_modules[cls])
                     break
+    yield from fallback_modules
 
 
 def destructure(obj: Any) -> dict[str, Any] | None:
