@@ -497,13 +497,34 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
             return matches
         return x
 
-    def _loc_shortcut(self, x: Any, ax_id: str | int | None = None) -> Any:
+    def _loc_shortcut(
+        self,
+        x: Any,
+        ax_id: str | int | None = None,
+        *,
+        _expand_wildcards: bool = True,
+    ) -> Any:
         """
         Convert some specific indices to location.
         """
-        x = self._convert_index_wildcards(x, ax_id)
+        expanded = False
+        if _expand_wildcards:
+            converted = self._convert_index_wildcards(x, ax_id)
+            expanded = converted is not x
+            x = converted
         if isinstance(x, list):
-            return [self._loc_shortcut(each) for each in x]
+            result: list[Any] = []
+            for each in x:
+                item = self._loc_shortcut(
+                    each,
+                    ax_id=ax_id,
+                    _expand_wildcards=_expand_wildcards and not expanded,
+                )
+                if isinstance(item, list):
+                    result.extend(item)
+                else:
+                    result.append(item)
+            return result
         if isinstance(x, slice):
             return slice(
                 self._loc_shortcut(x.start),
