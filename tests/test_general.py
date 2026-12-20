@@ -1151,3 +1151,14 @@ def test_integrate_wildcard_categories(axis_id, patterns, expected, weighted):
     )
     assert result.axes == h.project("feature").axes
     assert h == original
+
+
+@pytest.mark.filterwarnings("ignore:List indexing selection is experimental")
+def test_select_by_index_wildcards_literal_special_chars():
+    h = Hist.new.StrCat(["B", "B*", "D*"], name="particle").Double()
+    h.fill(["B", "B*", "D*"])
+
+    assert h["*"].values().tolist() == [1.0, 1.0, 1.0]
+    assert h["B*"].values().tolist() == [1.0, 1.0]
+    assert h[["*D*", bh.loc("B")]].values().tolist() == [1.0, 1.0]
+    assert h.integrate("particle", ["*"]) == 3.0
