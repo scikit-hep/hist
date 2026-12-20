@@ -337,6 +337,7 @@ class ChunkedHist:
             chunked._save_chunk_view((), np.ascontiguousarray(source_view))
             return chunked
 
+        axis_offset = source_view.ndim - len(source.axes)
         # ChunkedHist has no storage for chunk-axis flow bins; refuse to
         # silently drop their contents.
         for spec in chunked.chunk_axes:
@@ -344,7 +345,7 @@ class ChunkedHist:
             if source_axis.extent == source_axis.size:
                 continue
             selector: list[tp.Any] = [slice(None)] * source_view.ndim
-            selector[spec.index] = source_axis.size
+            selector[spec.index + axis_offset] = source_axis.size
             if _view_any_nonzero(np.asarray(source_view[tuple(selector)])):
                 msg = (
                     f"source histogram has content in the flow bin of "
@@ -362,7 +363,7 @@ class ChunkedHist:
             selector = [slice(None)] * source_view.ndim
             key_values: list[ChunkScalar] = []
             for spec, key_index in zip(chunked.chunk_axes, key_indices, strict=True):
-                selector[spec.index] = key_index
+                selector[spec.index + axis_offset] = key_index
                 key_values.append(spec.known_keys[key_index])
             chunk_view = np.ascontiguousarray(source_view[tuple(selector)])
             # Skip all-zero chunks: the category is still recorded in the chunk
@@ -548,6 +549,7 @@ class ChunkedHist:
             label=self.label,
         )
         merged_view = merged.view(flow=True)
+        axis_offset = merged_view.ndim - len(self.axes)
         axis_key_to_index = [
             {key: index for index, key in enumerate(keys_by_axis[spec.name])}
             for spec in self.chunk_axes
@@ -558,7 +560,7 @@ class ChunkedHist:
             for spec, axis_map, key_part in zip(
                 self.chunk_axes, axis_key_to_index, key, strict=True
             ):
-                selector[spec.index] = axis_map[key_part]
+                selector[spec.index + axis_offset] = axis_map[key_part]
             merged_view[tuple(selector)] = chunk_view
 
         return merged
