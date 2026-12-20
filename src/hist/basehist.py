@@ -638,14 +638,13 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
         count = np.sum(values, axis=iaxis)
 
         num = np.tensordot(values, centers, ([iaxis], [0]))
-        num_err = np.sqrt(np.tensordot(variances, centers**2, ([iaxis], [0])))
-
-        # The denominator is the same sum of weights as ``count``.
-        den_err = np.sqrt(np.sum(variances, axis=iaxis))
 
         with np.errstate(invalid="ignore"):
             new_values = num / count
-            new_variances = (num_err / count) ** 2 - (den_err * num / count**2) ** 2
+            shape = [1] * values.ndim
+            shape[iaxis] = len(centers)
+            centered = centers.reshape(shape) - np.expand_dims(new_values, axis=iaxis)
+            new_variances = np.sum(variances * centered**2, axis=iaxis) / count**2
 
         retval = self.__class__(*axes, storage=hist.storage.Mean())
         retval[...] = np.stack([count, new_values, count * new_variances], axis=-1)
