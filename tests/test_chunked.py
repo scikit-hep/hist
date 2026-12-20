@@ -944,3 +944,18 @@ def test_custom_mapping_reset():
     h.reset()
     assert len(store) == 0
     assert len(h) == 0
+
+
+def test_chunked_multicell_from_hist_and_to_hist_roundtrip():
+    h = hist.Hist(
+        axis.StrCategory(["a", "b", "c"], name="cat", growth=True),
+        axis.Regular(2, 0, 1, name="x"),
+        storage=hist.storage.MultiCell(2),
+    )
+    h.fill(cat=["a", "c"], x=[0.2, 0.8], weight=np.array([[1.0, 2.0], [3.0, 4.0]]))
+
+    ch = ChunkedHist.from_hist(h)
+    merged = ch.to_hist()
+
+    np.testing.assert_array_equal(merged.view(flow=True), h.view(flow=True))
+    assert list(merged.axes["cat"]) == ["a", "b", "c"]
