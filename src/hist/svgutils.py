@@ -66,6 +66,14 @@ class div(XML):
     pass
 
 
+class image(XML):
+    pass
+
+
+class mask(XML):
+    pass
+
+
 class rect(XML):
     @classmethod
     def pad(

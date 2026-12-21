@@ -1,8 +1,18 @@
 from __future__ import annotations
 
-__lazy_modules__ = {"itertools", "numpy", f"{__spec__.parent}.svgutils"}
+__lazy_modules__ = {
+    "base64",
+    "numpy",
+    "struct",
+    "uuid",
+    "zlib",
+    f"{__spec__.parent}.svgutils",
+}
 
-import itertools
+import base64
+import struct
+import uuid
+import zlib
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -12,7 +22,9 @@ from .svgutils import (
     circle,
     div,
     html,
+    image,
     line,
+    mask,
     polygon,
     polyline,
     rect,
@@ -154,36 +166,76 @@ def svg_hist_1d_c(h: hist.BaseHist[Any]) -> svg:
     return svg(bins, center, viewBox=f"{-width / 2} {-height / 2} {width} {height}")
 
 
+def _rasterize_axis(
+    values: np.typing.NDArray[np.float64],
+    edges: np.typing.NDArray[np.float64],
+    size: int,
+) -> np.typing.NDArray[np.float64]:
+    """Keep one pixel per uniform bin, or average nonuniform bins over each pixel."""
+    bounds = (edges - edges[0]) / (edges[-1] - edges[0]) * size
+    if np.allclose(bounds, np.linspace(0, size, len(edges))):
+        return values
+
+    left = np.arange(size)[:, None]
+    overlap = np.minimum(left + 1, bounds[1:]) - np.maximum(left, bounds[:-1])
+    resampled: np.typing.NDArray[np.float64] = np.fmax(overlap, 0) @ values
+    return resampled
+
+
+def _png_uri(grayscale: np.typing.NDArray[np.uint8]) -> str:
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        payload = kind + data
+        return (
+            struct.pack(">I", len(data))
+            + payload
+            + struct.pack(">I", zlib.crc32(payload))
+        )
+
+    height, width = grayscale.shape
+    header = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
+    # Each scanline starts with a zero byte for the PNG "None" filter.
+    rows = np.pad(grayscale, ((0, 0), (1, 0)))
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(rows.tobytes()))
+        + chunk(b"IEND", b"")
+    )
+    return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+
+
 def svg_hist_2d(h: hist.BaseHist[Any]) -> svg:
     width = 250
     height = 250
     assert h.ndim == 2, "Must be 2D"
 
     e0, e1 = (h.axes[0].edges, h.axes[1].edges)
-    ex = (e0 - e0[0]) / (e0[-1] - e0[0]) * width
-    ey = -(e1 - e1[0]) / (e1[-1] - e1[0]) * height
-
     density = h.density()
     max_dens = np.amax(density) or 1
     norm_vals: np.typing.NDArray[Any] = density / max_dens
-
-    boxes = []
-    for r, (up_edge, bottom_edge) in enumerate(itertools.pairwise(ey)):
-        ht = up_edge - bottom_edge
-        for c, (left_edge, right_edge) in enumerate(itertools.pairwise(ex)):
-            opacity = norm_vals[c, r]
-            wt = left_edge - right_edge
-            boxes.append(
-                rect(
-                    x=left_edge,
-                    y=bottom_edge,
-                    width=round(abs(wt), 3),
-                    height=round(abs(ht), 3),
-                    opacity=opacity,
-                    fill="currentColor",
-                    stroke_width=0.1,
-                )
-            )
+    # SVG clamps opacity to [0, 1] and defaults to opaque for invalid values.
+    opacity = np.where(np.isfinite(norm_vals), np.clip(norm_vals, 0, 1), 1)
+    pixels = _rasterize_axis(opacity, e0, width)
+    pixels = _rasterize_axis(pixels.T, e1, height)[::-1]
+    bitmap = image(
+        x=0,
+        y=-height,
+        width=width,
+        height=height,
+        preserveAspectRatio="none",
+        style="image-rendering:pixelated",
+        **{"xlink:href": _png_uri(np.rint(255 * pixels).astype(np.uint8))},
+    )
+    # A luminance mask keeps the notebook's foreground color, including in dark mode.
+    mask_id = f"hist-{uuid.uuid4().hex}"
+    bins = rect(
+        x=0,
+        y=-height,
+        width=width,
+        height=height,
+        fill="currentColor",
+        mask=f"url(#{mask_id})",
+    )
 
     texts = [
         make_text(e0[0], x=0, y=13),
@@ -204,5 +256,9 @@ def svg_hist_2d(h: hist.BaseHist[Any]) -> svg:
     ]
 
     return svg(
-        *texts, *boxes, viewBox=f"{-20} {-height - 20} {width + 40} {height + 40}"
+        *texts,
+        mask(bitmap, id=mask_id),
+        bins,
+        viewBox=f"{-20} {-height - 20} {width + 40} {height + 40}",
+        **{"xmlns:xlink": "http://www.w3.org/1999/xlink"},
     )
