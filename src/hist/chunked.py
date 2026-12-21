@@ -703,7 +703,7 @@ class ChunkedHist:
                         matches = [
                             k
                             for k in spec.known_keys
-                            if isinstance(k, str) and fnmatch.fnmatch(k, pattern)
+                            if isinstance(k, str) and fnmatch.fnmatchcase(k, pattern)
                         ]
                         expanded.extend(matches)
                     else:

@@ -16,6 +16,8 @@ Fixes:
   `ChunkedHist` has a new `.storage` property.
 * The repr of a histogram shows its `name` and `label`, and no longer shows
   the placeholder `Axis N` labels given to unnamed, unlabeled axes.
+* Wildcard category selections are case-sensitive on Windows too, like on other
+  platforms.
 
 Internal:
 

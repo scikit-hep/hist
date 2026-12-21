@@ -483,7 +483,7 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
             # Exact names are kept as-is, so a missing one still raises a
             # KeyError in bh.loc instead of being silently dropped.
             all_matches = [
-                [k for k in available if fnmatch.fnmatch(k, pattern)]
+                [k for k in available if fnmatch.fnmatchcase(k, pattern)]
                 if any(special in pattern for special in ["*", "?"])
                 else [pattern]
                 for pattern in _x

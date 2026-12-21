@@ -973,6 +973,16 @@ def test_select_by_index_wildcards_after_ellipsis():
     assert tuple(h1[..., "*D*"].axes[0]) == ("BCD", "CDE")
 
 
+@pytest.mark.filterwarnings("ignore:List indexing selection is experimental")
+def test_select_by_index_wildcards_case_sensitive(monkeypatch):
+    # os.path.normcase lowercases on Windows
+    monkeypatch.setattr("os.path.normcase", str.lower)
+    h = hist.new.StrCat(["Data", "data_up"], name="cat").Double()
+    h.fill(["Data", "data_up", "data_up"])
+    assert tuple(h["D*"].axes[0]) == ("Data",)
+    assert h.integrate("cat", ["D*"]) == 1
+
+
 def test_select_by_index_wildcards_missing_exact_name():
     h = hist.new.Reg(10, 0, 10).StrCat(["ABC", "BCD", "CDE", "DEF"]).Weight()
     with pytest.raises(KeyError):
