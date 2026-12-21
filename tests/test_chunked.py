@@ -485,6 +485,20 @@ def test_getitem_wildcard_question():
     assert len(selected) == 2
 
 
+def test_getitem_wildcard_case_sensitive(monkeypatch):
+    # os.path.normcase lowercases on Windows
+    monkeypatch.setattr("os.path.normcase", str.lower)
+    h = ChunkedHist(
+        axis.Regular(10, 0, 1, name="x"),
+        axis.StrCategory([], growth=True, name="cat"),
+    )
+    h.fill(x=[0.2], cat="Data")
+    h.fill(x=[0.4], cat="data_up")
+
+    selected = h[{"cat": "D*"}]
+    assert list(selected) == [("Data",)]
+
+
 def test_getitem_wildcard_no_match_returns_empty():
     h = ChunkedHist(
         axis.Regular(10, 0, 1, name="x"),
