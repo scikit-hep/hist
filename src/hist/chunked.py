@@ -332,6 +332,7 @@ class ChunkedHist:
             label=source.label or "",
             chunks=chunks,
         )
+        chunked._variance_known = source._variance_known
         source_view = source.view(flow=True)
         if not chunked.chunk_axes:
             chunked._save_chunk_view((), np.ascontiguousarray(source_view))
@@ -387,6 +388,19 @@ class ChunkedHist:
     def storage(self) -> tp.Any:
         """New storage matching the one the histogram was constructed with."""
         return self._scratch_dense_hist.storage
+
+    @property
+    def _variance_known(self) -> bool:
+        """Whether the bin contents can be used as variances, as in ``Hist``.
+
+        Every fill goes through the scratch histogram, which records weighted
+        fills, so the flag is kept there.
+        """
+        return self._scratch_dense_hist._variance_known
+
+    @_variance_known.setter
+    def _variance_known(self, value: bool) -> None:
+        self._scratch_dense_hist._variance_known = value
 
     @property
     def dense_view_shape(self) -> tuple[int, ...]:
@@ -561,6 +575,7 @@ class ChunkedHist:
                 selector[spec.index] = axis_map[key_part]
             merged_view[tuple(selector)] = chunk_view
 
+        merged._variance_known = self._variance_known
         return merged
 
     def empty_like(
@@ -726,6 +741,7 @@ class ChunkedHist:
         ]
 
         result = self.empty_like()
+        result._variance_known = self._variance_known
         keys_by_axis = self._keys_by_axis(matching_keys)
         for spec, result_spec in zip(self.chunk_axes, result.chunk_axes, strict=True):
             if spec.growth:
@@ -821,6 +837,7 @@ class ChunkedHist:
             self._check_chunk_key(key)
         for key, dense_view in other._chunks.items():
             self.add_dense_view(key, dense_view)
+        self._variance_known = self._variance_known and other._variance_known
         return self
 
     def __add__(self, other: ChunkedHist | hist.Hist[Any]) -> ChunkedHist:
@@ -854,6 +871,7 @@ class ChunkedHist:
         keep theirs, so the histogram can still be filled afterwards.
         """
         self._chunks.clear()
+        self._variance_known = True
         for spec in self.chunk_axes:
             if spec.growth:
                 spec.known_keys.clear()

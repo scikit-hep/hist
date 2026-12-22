@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pickle
+
 import boost_histogram as bh
 import numpy as np
 import pytest
@@ -161,6 +163,40 @@ def test_fill_weight():
     dense = h.to_hist()
     assert dense[{"cat": "a", "x": bh.loc(0.2)}].variance == approx(1.0)
     assert dense[{"cat": "a", "x": bh.loc(0.4)}].variance == approx(4.0)
+
+
+def test_weighted_fill_variances_unknown():
+    # Same rule as Hist: Double storage can't give variances for weighted fills
+    h = ChunkedHist(
+        axis.Regular(2, 0, 1, name="x"),
+        axis.StrCategory([], growth=True, name="cat"),
+    )
+    h.fill(x=[0.2, 0.4], cat="a")
+    np.testing.assert_array_equal(h.to_hist().variances(), [[2], [0]])
+
+    unweighted = h.empty_like()
+    unweighted += h
+
+    h.fill(x=[0.2, 0.4], cat="b", weight=0.1)
+    np.testing.assert_allclose(h.to_hist().values(), [[2, 0.2], [0, 0]])
+    assert h.to_hist().variances() is None
+
+    # The information follows the contents
+    assert ChunkedHist.from_hist(h.to_hist()).to_hist().variances() is None
+    assert h[{"cat": "b"}].to_hist().variances() is None
+    assert (unweighted + h).to_hist().variances() is None
+    assert (h + unweighted).to_hist().variances() is None
+    assert (unweighted + h.to_hist()).to_hist().variances() is None
+    assert pickle.loads(pickle.dumps(h)).to_hist().variances() is None
+
+    # Unweighted contents keep their variances
+    assert h.empty_like().to_hist().variances() is not None
+    total = (unweighted + unweighted).to_hist()
+    np.testing.assert_array_equal(total.variances(), [[4], [0]])
+
+    h.reset()
+    h.fill(x=[0.2], cat="a")
+    np.testing.assert_array_equal(h.to_hist().variances(), [[1], [0]])
 
 
 def test_fill_int_category():

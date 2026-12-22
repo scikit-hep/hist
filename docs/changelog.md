@@ -11,6 +11,8 @@ Fixes:
   instead of raising `TypeError`.
 * `ChunkedHist.to_hist()` keeps unset category axis labels empty, so the
   result can be added to the `Hist` it came from.
+* `ChunkedHist.to_hist().variances()` is `None` after a weighted fill of a
+  storage without variances, like `Hist`, instead of the bin contents.
 * `Stack.to_hist()`, `ChunkedHist`, and the HTML repr keep the number of
   elements of `MultiCell` storage, instead of using `MultiCell(0)`.
   `ChunkedHist` has a new `.storage` property.
