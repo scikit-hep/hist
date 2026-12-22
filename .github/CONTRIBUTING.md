@@ -11,8 +11,8 @@ detailed description of best practices for developing Scikit-HEP packages.
 
 The fastest way to start with development is to use nox. If you don't have nox,
 you can use `uvx nox` to run it without installing, or `uv tool install nox`.
-If you don't have uv (or pipx, which is similar), then you can install with with
-`pip install uv` (the only case were installing an application with regular
+If you don't have uv (or pipx, which is similar), then you can install it with
+`pip install uv` (the only case where installing an application with regular
 pip is reasonable). If you use macOS, then uv, prek, and nox are both in brew, use
 `brew install uv prek nox`.
 
@@ -28,7 +28,7 @@ $ nox -s docs -- serve  # Build and serve the docs
 $ nox -s build  # Make an SDist and wheel
 ```
 
-Nox handles everything for you, including setting up an temporary virtual
+Nox handles everything for you, including setting up a temporary virtual
 environment for each run. On Linux, it will run the `--mpl` tests. You can
 run the linux tests from anywhere with Docker:
 
@@ -53,6 +53,15 @@ $ xdg-open _build/html/index.html
 
 For extended development, you can set up a development environment using PyPI.
 
+The version of `hist` is computed from git tags, which a fork may not include.
+Without them, the install below can fail with a dependency conflict, because
+`hist` gets a version like `0.1.dev606`. If you are working from a fork, fetch
+the tags first:
+
+```bash
+git fetch --tags https://github.com/scikit-hep/hist.git
+```
+
 ```bash
 $ python3 -m venv .venv
 $ source .venv/bin/activate
@@ -60,7 +69,7 @@ $ source .venv/bin/activate
 (venv)$ python -m ipykernel install --user --name hist
 ```
 
-You should have pip 10 or later.
+You should have pip 25.1 or later.
 
 ## Post setup
 
