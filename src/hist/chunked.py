@@ -819,6 +819,12 @@ class ChunkedHist:
         # Validate every key first so a failure cannot leave a partial merge.
         for key in other._chunks:
             self._check_chunk_key(key)
+        for spec, other_spec in zip(self.chunk_axes, other.chunk_axes, strict=True):
+            if spec.growth:
+                # Declared categories may not have a stored chunk.
+                spec.known_keys = list(
+                    dict.fromkeys((*spec.known_keys, *other_spec.known_keys))
+                )
         for key, dense_view in other._chunks.items():
             self.add_dense_view(key, dense_view)
         return self

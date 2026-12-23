@@ -358,6 +358,33 @@ def test_iadd_chunked():
     assert dense[{"x": bh.loc(0.5), "cat": "b"}] == 1
 
 
+@pytest.mark.parametrize("right_as_chunked", [True, False])
+def test_merge_preserves_unfilled_categories_on_growing_axes(right_as_chunked):
+    left_dense = hist.Hist(
+        axis.Regular(2, 0, 1, name="x"),
+        axis.StrCategory(["left-empty", "common"], growth=True, name="cat"),
+    )
+    right_dense = hist.Hist(
+        axis.Regular(2, 0, 1, name="x"),
+        axis.StrCategory(
+            ["right-empty", "common", "right-event"], growth=True, name="cat"
+        ),
+    )
+    left_dense.fill(x=0.2, cat="common")
+    right_dense.fill(x=0.2, cat="right-event")
+
+    left = ChunkedHist.from_hist(left_dense)
+    right = ChunkedHist.from_hist(right_dense) if right_as_chunked else right_dense
+    merged = left + right
+    expected = left_dense + right_dense
+    actual = merged.to_hist()
+
+    assert list(actual.axes["cat"]) == list(expected.axes["cat"])
+    np.testing.assert_array_equal(actual.values(flow=True), expected.values(flow=True))
+    assert len(merged.chunks) == 2
+    assert list(left.to_hist().axes["cat"]) == ["left-empty", "common"]
+
+
 def test_iadd_chunked_does_not_alias_source_chunk_arrays():
     left = ChunkedHist(
         axis.Regular(10, 0, 1, name="x"),
