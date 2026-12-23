@@ -780,7 +780,9 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
         cat_ax = self.axes[overlay]
         icats = np.arange(len(cat_ax))
         cats = cat_ax if cat_ax.traits.discrete else icats
-        d1hists = [self[{overlay: cat}] for cat in icats]
+        # NamedHist requires name keys for dictionary indexing.
+        axis_key = cat_ax.name or overlay
+        d1hists = [self[{axis_key: cat}] for cat in icats]
         if "label" in kwargs:
             if not isinstance(kwargs["label"], str) and len(kwargs["label"]) == len(
                 cats

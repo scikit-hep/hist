@@ -577,6 +577,26 @@ def test_named_plot():
     plt.close("all")
 
 
+@pytest.mark.parametrize(
+    ("method", "kwargs"),
+    [("plot", {}), ("plot1d", {}), ("plot1d", {"overlay": 1})],
+)
+def test_named_plot_categorical_overlay(method, kwargs):
+    h = NamedHist(
+        axis.Regular(2, 0, 2, name="x"),
+        axis.StrCategory(["signal", "background"], name="process"),
+    ).fill(x=[0.5, 0.5, 1.5], process=["signal", "signal", "background"])
+
+    fig, ax = plt.subplots()
+    try:
+        artists = getattr(h, method)(ax=ax, **kwargs)
+        assert ax.get_legend_handles_labels()[1] == ["signal", "background"]
+        np.testing.assert_array_equal(artists[0].stairs.get_data().values, [2, 0])
+        np.testing.assert_array_equal(artists[1].stairs.get_data().values, [0, 1])
+    finally:
+        plt.close(fig)
+
+
 def test_named_plot_pull():
     """
     Test named plot_pull -- whether 1d-NamedHist can be plotted pull properly.
