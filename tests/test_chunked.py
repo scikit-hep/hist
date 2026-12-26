@@ -151,6 +151,25 @@ def test_fill_array_chunk_axis_raises():
         h.fill(x=[0.2, 0.4], cat=["a", "b"])
 
 
+@pytest.mark.parametrize(
+    ("category", "valid", "invalid"),
+    [(axis.StrCategory, "a", 1), (axis.IntCategory, 1, "a")],
+)
+def test_fill_rejects_wrong_category_type_before_storing_chunk(
+    category, valid, invalid
+):
+    h = ChunkedHist(
+        axis.Regular(5, 0, 1, name="x"),
+        category([], growth=True, name="cat"),
+    )
+    h.fill(x=[0.1], cat=valid)
+    with pytest.raises(TypeError, match="cat"):
+        h.fill(x=[0.2], cat=invalid)
+
+    assert list(h.keys()) == [(valid,)]
+    assert h.to_hist().sum() == 1
+
+
 def test_fill_weight():
     h = ChunkedHist(
         axis.Regular(10, 0, 1, name="x"),
