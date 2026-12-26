@@ -127,7 +127,7 @@ when it finds the bin.
    spectrum.fill(energy=[2, 20, 200])
 
    print(spectrum.axes[0].edges)  # [   1.   10.  100. 1000.]
-   print(spectrum.values())       # [1. 1. 1.]
+   print(spectrum.values())  # [1. 1. 1.]
 
 Choose bounds where the forward and inverse functions are defined. For custom
 transforms and construction shortcuts, see :ref:`usage-transforms`.
