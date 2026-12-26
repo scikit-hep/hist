@@ -813,6 +813,19 @@ def test_weighted_density():
         assert pytest.approx(sum(h.density()), 2) == pytest.approx(10 / 6, 2)
 
 
+def test_multicell_density():
+    axes = (axis.Variable([0, 1, 3]), axis.Regular(3, 0, 6))
+    x = [0.5, 1.5, 1.5, 1.5]
+    y = [1, 1, 3, 5]
+    weights = np.array([[1, 2, 0], [2, 5, 0], [3, 7, 0], [4, 6, 0]])
+    h = Hist(*axes, storage=storage.MultiCell(3)).fill(x, y, weight=weights)
+
+    density = h.density()
+    for values, weight in zip(density, weights.T, strict=True):
+        single = Hist(*axes).fill(x, y, weight=weight)
+        np.testing.assert_allclose(values, single.density())
+
+
 def test_general_axestuple():
     """
     Test general axes tuple -- whether Hist axes tuple work properly.

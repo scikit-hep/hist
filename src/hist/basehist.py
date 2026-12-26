@@ -655,8 +655,13 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
         """
         Density NumPy array.
         """
-        total = np.sum(self.values()) * functools.reduce(operator.mul, self.axes.widths)
-        dens: np.typing.NDArray[Any] = self.values() / np.where(total > 0, total, 1)
+        values = self.values()
+        # Sum only over histogram axes, keeping MultiCell weights independent.
+        bin_axes = tuple(range(-self.ndim, 0))
+        total = np.sum(values, axis=bin_axes, keepdims=True) * functools.reduce(
+            operator.mul, self.axes.widths
+        )
+        dens: np.typing.NDArray[Any] = values / np.where(total > 0, total, 1)
         return dens
 
     def show(self, **kwargs: Any) -> Any:
