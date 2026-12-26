@@ -419,6 +419,13 @@ class ChunkedHist:
                     "for chunk axes"
                 )
                 raise ValueError(msg)
+            if issubclass(spec.axis_type, bh.axis.IntCategory):
+                valid = isinstance(key_part, int | np.integer)
+            else:
+                valid = isinstance(key_part, str)
+            if not valid:
+                msg = f"invalid key {key_part!r} for {spec.axis_type.__name__} chunk axis {spec.name!r}"
+                raise TypeError(msg)
 
     def _remember_chunk_key(self, key: ChunkKey) -> None:
         self._check_chunk_key(key)
