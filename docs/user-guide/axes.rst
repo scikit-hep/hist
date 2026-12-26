@@ -104,32 +104,33 @@ There are some other useful axis types based on regular axis:
 Regular axis: Transforms
 """"""""""""""""""""""""
 
-Regular axes support transforms, as well; these are functions that convert from an external,
-non-regular bin spacing to an internal, regularly spaced one. A transform is made of two functions,
-a ``forward`` function, which converts external to internal (and for which the transform is usually named),
-and a ``inverse`` function, which converts from the internal space back to the external space. If you
-know the functional form of your spacing, you can get the benefits of a constant performance scaling
-just like you would with a normal regular axis, rather than falling back to a variable axis and a poorer
-scaling from the bin edge lookup required there.
+A transform spaces the bins evenly in a different coordinate system. Its
+forward function maps data values into that system, and its inverse maps bin
+edges back to the original space. Use a transformed ``Regular`` axis when
+the spacing follows a known function. Use a ``Variable`` axis when you need to
+supply the edges explicitly.
 
-You can define your own functions for transforms, see :ref:`usage-transforms`. If you use compiled/numba
-functions, you can keep the high performance you would expect from a Regular axis. There are also several
-precompiled transforms:
+The built-in transforms are ``hist.axis.transform.sqrt``,
+``hist.axis.transform.log``, and ``hist.axis.transform.Pow(exponent)``.
 
-.. py:function:: hist.axis.Regular(..., transform=hist.axis.transform.sqrt)
-   :noindex:
+For example, a log transform gives equal spacing in log coordinates. The
+following histogram has three bins whose edges are approximately 1, 10, 100,
+and 1000. Pass the original values to ``fill``. The axis applies the transform
+when it finds the bin.
 
-   This is an axis with bins transformed by a sqrt.
+.. code-block:: python
 
-.. py:function:: hist.axis.Regular(..., transform=hist.axis.transform.log)
-   :noindex:
+   import hist
 
-   Transformed by log.
+   axis = hist.axis.Regular(3, 1, 1000, name="energy", transform=hist.axis.transform.log)
+   spectrum = hist.Hist(axis)
+   spectrum.fill(energy=[2, 20, 200])
 
-.. py:function:: hist.axis.Regular(..., transform=hist.axis.transform.Power(v))
-   :noindex:
+   print(spectrum.axes[0].edges)  # [   1.   10.  100. 1000.]
+   print(spectrum.values())  # [1. 1. 1.]
 
-   Transformed by a power (the argument is the power).
+Choose bounds where the forward and inverse functions are defined. For custom
+transforms and construction shortcuts, see :ref:`usage-transforms`.
 
 
 Variable axis
