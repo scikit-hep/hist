@@ -364,7 +364,9 @@ class ChunkedHist:
             for spec, key_index in zip(chunked.chunk_axes, key_indices, strict=True):
                 selector[spec.index] = key_index
                 key_values.append(spec.known_keys[key_index])
-            chunk_view = np.ascontiguousarray(source_view[tuple(selector)])
+            # Preserve scalar bins when every axis is categorical. The save
+            # method already copies the array into contiguous storage.
+            chunk_view = np.asarray(source_view[tuple(selector)])
             # Skip all-zero chunks: the category is still recorded in the chunk
             # axis ``known_keys`` (and thus reappears in ``to_hist``), so storing
             # empty chunks only wastes memory and breaks the sparse invariant.
