@@ -256,6 +256,39 @@ def test_from_hist_multiple_categories():
     assert dense[{"x": bh.loc(0.3), "cat": "b"}] == 1
 
 
+@pytest.mark.parametrize(
+    "storage_type", [bh.storage.Double, bh.storage.Int64, bh.storage.Weight]
+)
+@pytest.mark.parametrize("multiple_axes", [False, True])
+def test_from_hist_only_categorical_axes(storage_type, multiple_axes):
+    axes = [axis.StrCategory(["a", "b", "empty"], name="cat")]
+    fill_kwargs = {"cat": ["a", "a", "b"]}
+    if multiple_axes:
+        axes.append(axis.IntCategory([1, 2], name="number"))
+        fill_kwargs["number"] = [1, 1, 2]
+    source = hist.Hist(*axes, storage=storage_type())
+    if storage_type is bh.storage.Weight:
+        source.fill(**fill_kwargs, weight=[1.0, 2.0, 4.0])
+    else:
+        source.fill(**fill_kwargs)
+
+    recovered = ChunkedHist.from_hist(source)
+    assert len(recovered) == 2  # Empty categories still have no stored chunks.
+    assert recovered.dense_view_shape == ()
+    for chunk in recovered.chunks.values():
+        assert chunk.shape == ()
+        assert chunk.dtype == recovered.dense_view_dtype
+    dense = recovered.to_hist()
+    assert dense.axes == source.axes
+    assert dense.storage_type is storage_type
+    np.testing.assert_array_equal(dense.view(flow=True), source.view(flow=True))
+
+    # The chunk data must remain independent of the original histogram.
+    original_view = source.view(flow=True).copy()
+    source.reset()
+    np.testing.assert_array_equal(recovered.to_hist().view(flow=True), original_view)
+
+
 def test_round_trip():
     chunked = ChunkedHist(
         axis.Regular(10, 0, 1, name="x"),
