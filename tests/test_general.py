@@ -881,6 +881,15 @@ def test_from_columns_numpy_int(named_hist, dtype):
     assert h.values() == approx(np.array([[1, 2], [1, 0], [1, 0]]))
 
 
+@pytest.mark.parametrize("flags", [[True, False, True], [True, True]])
+def test_from_columns_numpy_bool(named_hist, flags):
+    expected = named_hist.from_columns({"selected": flags}, ("selected",))
+    result = named_hist.from_columns({"selected": np.array(flags)}, ("selected",))
+
+    assert isinstance(result.axes["selected"], axis.IntCategory)
+    assert result == expected
+
+
 def test_from_array(named_hist):
     h = named_hist(
         axis.Regular(10, 1, 2, name="A"),
