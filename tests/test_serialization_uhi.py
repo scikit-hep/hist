@@ -1,10 +1,17 @@
 from __future__ import annotations
 
+import gzip
+import json
+from typing import TYPE_CHECKING
+
 import numpy as np
 import pytest
 
 import hist
 from hist.serialization import from_uhi, to_uhi
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 bhs = pytest.importorskip("boost_histogram.serialization")
 
@@ -266,3 +273,40 @@ def test_uhi_protocol_object_conversion() -> None:
     assert h2.axes[0].name == "x"
     assert h2.name == "n"
     assert h2.label == "L"
+
+
+@pytest.mark.parametrize("suffix", [".json", ".json.gz"])
+def test_json_file_round_trip(tmp_path: Path, suffix: str) -> None:
+    h = hist.Hist(
+        hist.axis.Regular(3, 0, 3, name="x", label="Énergie"),
+        storage=hist.storage.Weight(),
+        name="weighted",
+        label="Weighted entries",
+    )
+    h.fill([-1, 0.5, 0.5, 3.5], weight=[1, 2, 3, 4])
+    path = tmp_path / f"weighted{suffix}"
+
+    h.write(path)
+    restored = hist.read(str(path))
+
+    opener = gzip.open if suffix.endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8") as stream:
+        data = json.load(stream)
+    assert data["uhi_schema"] == 1
+    np.testing.assert_array_equal(restored.values(flow=True), h.values(flow=True))
+    np.testing.assert_array_equal(restored.variances(flow=True), h.variances(flow=True))
+    assert restored.axes[0].name == "x"
+    assert restored.axes[0].label == "Énergie"
+    assert restored.name == h.name
+    assert restored.label == h.label
+
+
+def test_json_file_unsupported_suffix(tmp_path: Path) -> None:
+    path = tmp_path / "histogram.txt"
+    h = hist.Hist(hist.axis.Regular(1, 0, 1))
+
+    with pytest.raises(ValueError, match=r"\.json"):
+        h.write(path)
+    assert not path.exists()
+    with pytest.raises(ValueError, match=r"\.json"):
+        hist.read(path)

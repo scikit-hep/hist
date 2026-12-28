@@ -36,7 +36,9 @@ from .tag import (
 from .version import version as __version__
 
 if TYPE_CHECKING:
+    from os import PathLike
     from types import ModuleType
+    from typing import Any
 
 __all__ = (
     "BaseHist",
@@ -51,6 +53,7 @@ __all__ = (
     "new",
     "numpy",
     "overflow",
+    "read",
     "rebin",
     "storage",
     "sum",
@@ -60,6 +63,13 @@ __all__ = (
 
 
 new = Hist.new
+
+
+def read(path: str | PathLike[str], /) -> Hist[Any]:
+    """Read a UHI ``.json`` or ``.json.gz`` file into a histogram."""
+    from .serialization import _read_json
+
+    return _read_json(path)
 
 
 def __dir__() -> tuple[str, ...]:

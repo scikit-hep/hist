@@ -37,6 +37,8 @@ from .storage import Storage
 from .svgplots import html_hist, svg_hist_1d, svg_hist_1d_c, svg_hist_2d
 
 if typing.TYPE_CHECKING:
+    from os import PathLike
+
     import matplotlib.axes
     from mplhep.plot import Hist1DArtists, Hist2DArtists
 
@@ -286,6 +288,12 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
         from .serialization import to_uhi
 
         return to_uhi(self)
+
+    def write(self, path: str | PathLike[str], /) -> None:
+        """Write a histogram to a UHI ``.json`` or ``.json.gz`` file."""
+        from .serialization import _write_json
+
+        _write_json(self, path)
 
     @classmethod
     def from_columns(
