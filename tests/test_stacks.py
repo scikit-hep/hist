@@ -503,3 +503,9 @@ def test_to_hist_int_category():
     result = h.stack("c").to_hist(name="c")
     assert isinstance(result.axes[0], axis.IntCategory)
     np.testing.assert_array_equal(result.values(), h.values())
+
+
+def test_stack_from_dict_rejects_non_histograms():
+    h = Hist.new.Reg(10, 0, 1).Double()
+    with pytest.raises(ValueError, match="There should be only histograms in Stack"):
+        Stack.from_dict({"a": h, "b": 123})  # type: ignore[dict-item]

@@ -74,6 +74,10 @@ class Stack(Generic[S]):
         dictionary are used as names.
         """
 
+        if not all(isinstance(h, BaseHist) for h in d.values()):
+            msg = "There should be only histograms in Stack"
+            raise ValueError(msg)
+
         new_dict = {k: copy.copy(h) for k, h in d.items()}
         for k, h in new_dict.items():
             h.name = k
