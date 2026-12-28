@@ -209,3 +209,22 @@ As an complete example, let's say you wanted to compute and plot the density, wi
 .. image:: ../_images/ex_hist_density.png
    :alt: Density histogram output
    :align: center
+
+
+
+Saving and loading histograms
+-----------------------------
+
+Install the optional file I/O dependency with ``pip install "hist[io]"``.
+Use :meth:`~hist.BaseHist.write` to save a single histogram and :func:`hist.read`
+to restore it as a :class:`hist.Hist`. The files use the UHI JSON format.
+Use a ``.json.gz`` extension for gzip compression or ``.json`` for plain JSON.
+
+.. code-block:: python
+
+    import hist
+
+    h = hist.Hist.new.Reg(10, 0, 1, name="x").Double()
+    h.fill([0.1, 0.3, 0.5])
+    h.write("histogram.json.gz")
+    restored = hist.read("histogram.json.gz")

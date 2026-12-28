@@ -57,6 +57,7 @@ Changelog = "https://hist.readthedocs.io/en/latest/changelog.html"
 
 [project.optional-dependencies]
 # Keep in sync with dependency-groups below
+io = ["uhi>=1.0"]
 mpl = [
     "matplotlib >=3.10.7",
     "mplhep >=0.3.33",
@@ -99,6 +100,7 @@ test = [
 ]
 test-core = [
     "pytest >=9",
+    "uhi>=1.0",
     "pytest-mpl >=0.12",
     "packaging >=23",
     { include-group = "plot" },
