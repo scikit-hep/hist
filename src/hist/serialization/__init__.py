@@ -4,6 +4,9 @@ __lazy_modules__ = {
     "boost_histogram",
     "boost_histogram.serialization",
     "copy",
+    "gzip",
+    "json",
+    "pathlib",
     f"{(__spec__.parent or '').rsplit('.', 1)[0]}",
 }
 
