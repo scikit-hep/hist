@@ -305,7 +305,7 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
                 cats = set(data[ax])  # type: ignore[arg-type]
                 if all(isinstance(a, str) for a in cats):
                     axes_list.append(hist.axis.StrCategory(sorted(cats), name=ax))  # type: ignore[arg-type]
-                elif all(isinstance(a, (int, np.integer)) for a in cats):
+                elif all(isinstance(a, (int, np.integer, np.bool_)) for a in cats):
                     axes_list.append(hist.axis.IntCategory(sorted(cats), name=ax))  # type: ignore[arg-type]
                 else:
                     msg = f"{ax} must be all int or strings if axis not given"
