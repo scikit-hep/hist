@@ -813,7 +813,7 @@ def test_weighted_density():
         assert pytest.approx(sum(h.density()), 2) == pytest.approx(10 / 6, 2)
 
 
-@pytest.mark.parametrize("start, stop", [(1, 8), (8, 1)])
+@pytest.mark.parametrize(("start", "stop"), [(1, 8), (8, 1)])
 def test_density_axis_direction(start, stop):
     h = Hist(
         axis.Regular(3, start, stop, transform=axis.transform.log), storage="weight"
