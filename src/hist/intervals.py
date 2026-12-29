@@ -59,20 +59,20 @@ def poisson_interval(
     # https://github.com/CoffeaTeam/coffea/blob/8c58807e199a7694bf15e3803dbaf706d34bbfa0/LICENSE
     if coverage is None:
         coverage = stats.norm.cdf(1) - stats.norm.cdf(-1)
+    # (1 + coverage) / 2 can round to 1 even for coverage below 1.
+    tail = (1 - coverage) / 2
     if variances is None:
-        interval_min = stats.chi2.ppf((1 - coverage) / 2, 2.0 * values) / 2.0
+        interval_min = stats.chi2.ppf(tail, 2.0 * values) / 2.0
         interval_min[values == 0.0] = 0.0  # chi2.ppf produces NaN for values=0
-        interval_max = stats.chi2.ppf((1 + coverage) / 2, 2.0 * (values + 1.0)) / 2.0
+        interval_max = stats.chi2.isf(tail, 2.0 * (values + 1.0)) / 2.0
     else:
         scale = np.ones_like(values, dtype=float)
         mask = np.isfinite(values) & (values != 0)
         np.divide(variances, values, out=scale, where=mask)
         counts: np.typing.NDArray[Any] = values / scale
-        interval_min = scale * stats.chi2.ppf((1 - coverage) / 2, 2 * counts) / 2.0
+        interval_min = scale * stats.chi2.ppf(tail, 2 * counts) / 2.0
         interval_min[values == 0.0] = 0.0  # chi2.ppf produces NaN for values=0
-        interval_max = (
-            scale * stats.chi2.ppf((1 + coverage) / 2, 2 * (counts + 1)) / 2.0
-        )
+        interval_max = scale * stats.chi2.isf(tail, 2 * (counts + 1)) / 2.0
         interval_max[values == 0.0] = np.nan
     return np.stack((interval_min, interval_max))
 
@@ -103,8 +103,9 @@ def clopper_pearson_interval(
     if np.any(num > denom):
         msg = "Found numerator larger than denominator while calculating binomial uncertainty"
         raise ValueError(msg)
-    interval_min = stats.beta.ppf((1 - coverage) / 2, num, denom - num + 1)
-    interval_max = stats.beta.ppf((1 + coverage) / 2, num + 1, denom - num)
+    tail = (1 - coverage) / 2
+    interval_min = stats.beta.ppf(tail, num, denom - num + 1)
+    interval_max = stats.beta.isf(tail, num + 1, denom - num)
     interval = np.stack((interval_min, interval_max))
     interval[0, num == 0.0] = 0.0
     interval[1, num == denom] = 1.0

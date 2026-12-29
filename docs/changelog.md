@@ -4,6 +4,8 @@
 
 Fixes:
 
+* Preserve the upper tail in Poisson and Clopper-Pearson intervals when
+  the requested coverage is close to one.
 * `Hist.from_columns` builds an `IntCategory` axis from NumPy integer arrays
   instead of raising `TypeError`.
 * `Stack` supports `/` and `/=` with a scalar or array, like `*` and `*=`.
