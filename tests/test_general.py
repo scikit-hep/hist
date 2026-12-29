@@ -821,7 +821,9 @@ def test_density_axis_direction(start, stop):
 
     # In increasing order, widths are 1, 2 and 4. The flow bin is excluded.
     expected = np.array([1 / 4, 0, 3 / 16])
-    np.testing.assert_allclose(h.density(), expected if start < stop else expected[::-1])
+    np.testing.assert_allclose(
+        h.density(), expected if start < stop else expected[::-1]
+    )
 
 
 def test_density_mixed_axes():
