@@ -813,6 +813,28 @@ def test_weighted_density():
         assert pytest.approx(sum(h.density()), 2) == pytest.approx(10 / 6, 2)
 
 
+@pytest.mark.parametrize(("start", "stop"), [(1, 8), (8, 1)])
+def test_density_axis_direction(start, stop):
+    h = Hist(
+        axis.Regular(3, start, stop, transform=axis.transform.log), storage="weight"
+    ).fill([1.5, 5, 11], weight=[1, 3, 100])
+
+    # In increasing order, widths are 1, 2 and 4. The flow bin is excluded.
+    expected = np.array([1 / 4, 0, 3 / 16])
+    np.testing.assert_allclose(
+        h.density(), expected if start < stop else expected[::-1]
+    )
+
+
+def test_density_mixed_axes():
+    h = Hist(axis.Regular(2, 4, 0), axis.Variable([0, 1, 4]), storage="weight")
+    np.testing.assert_array_equal(h.density(), np.zeros((2, 2)))
+
+    h.fill([3, 3, 1], [0.5, 2, 2], weight=[3, -1, 2])
+    # The two columns have cell areas 2 and 6. The signed weights sum to 4.
+    np.testing.assert_allclose(h.density(), [[3 / 8, -1 / 24], [0, 2 / 24]])
+
+
 def test_general_axestuple():
     """
     Test general axes tuple -- whether Hist axes tuple work properly.

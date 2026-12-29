@@ -655,7 +655,9 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
         """
         Density NumPy array.
         """
-        total = np.sum(self.values()) * functools.reduce(operator.mul, self.axes.widths)
+        # Descending axes have negative widths, but bin volumes are positive.
+        volume = functools.reduce(operator.mul, map(np.abs, self.axes.widths))
+        total = np.sum(self.values()) * volume
         dens: np.typing.NDArray[Any] = self.values() / np.where(total > 0, total, 1)
         return dens
 
