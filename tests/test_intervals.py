@@ -88,6 +88,26 @@ def test_poisson_interval_unweighted_integer_overflow(dtype):
     assert np.all(result[1] >= values)
 
 
+def test_intervals_at_high_coverage():
+    coverage = np.nextafter(1.0, 0.0)
+    tail = (1 - coverage) / 2
+
+    # For zero events the Poisson upper limit solves exp(-mu) = tail.
+    _, upper = intervals.poisson_interval(np.array([0.0]), coverage=coverage)
+    assert upper[0] == approx(-np.log(tail))
+
+    # A single event of weight 2 scales the one-event bound by 2.
+    _, upper = intervals.poisson_interval(np.array([2.0]), np.array([4.0]), coverage)
+    mu = upper[0] / 2
+    assert mu - np.log1p(mu) == approx(-np.log(tail))
+
+    # With zero successes in n trials the upper bound solves (1 - p)**n = tail.
+    _, upper = intervals.clopper_pearson_interval(
+        np.array([0]), np.array([100]), coverage
+    )
+    assert upper[0] == approx(-np.expm1(np.log(tail) / 100))
+
+
 def test_clopper_pearson_interval(hist_fixture):
     hist_1, _ = hist_fixture
 
