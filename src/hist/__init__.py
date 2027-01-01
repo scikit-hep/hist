@@ -10,6 +10,7 @@ __lazy_modules__ = {
     f"{__spec__.parent}",
     f"{__spec__.parent}.basehist",
     f"{__spec__.parent}.namedhist",
+    f"{__spec__.parent}.options",
     f"{__spec__.parent}.stack",
     f"{__spec__.parent}.tag",
     f"{__spec__.parent}.version",
@@ -22,6 +23,7 @@ from . import accumulators, axis, numpy, storage, tag
 from .basehist import BaseHist
 from .hist import Hist
 from .namedhist import NamedHist
+from .options import get_repr_options, repr_options, set_repr_options
 from .stack import Stack
 from .tag import (
     at,
@@ -47,11 +49,14 @@ __all__ = (
     "accumulators",
     "at",
     "axis",
+    "get_repr_options",
     "loc",
     "new",
     "numpy",
     "overflow",
     "rebin",
+    "repr_options",
+    "set_repr_options",
     "storage",
     "sum",
     "tag",

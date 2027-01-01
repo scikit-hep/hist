@@ -29,6 +29,23 @@ for an axis in a histogram and must be unique.
     axis4 = hist.axis.IntCategory(range(10), name="E")
     axis5 = hist.axis.StrCategory(["T", "F"], name="F")
 
+Compact histogram representation
+--------------------------------
+
+When printing many histograms, you can switch to a compact representation with
+:func:`hist.set_repr_options`. Use :func:`hist.repr_options` to change it temporarily.
+
+.. code-block:: python
+
+   import hist
+
+   h = hist.Hist(
+       hist.axis.Regular(10, 0, 1, name="pt"),
+       hist.axis.StrCategory(["a", "b"], name="category"),
+   )
+   with hist.repr_options("compact"):
+       print(h)  # Hist(r:pt, sc:category)
+
 Histogram’s Axis
 ----------------
 
