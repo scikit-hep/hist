@@ -623,9 +623,22 @@ def _plot_ratiolike(
     if self.ndim != 1:
         msg = f"Only 1D-histogram supports ratio plot, try projecting {self.__class__.__name__} to 1D"
         raise TypeError(msg)
-    if isinstance(other, hist.hist.Hist) and other.ndim != 1:
-        msg = f"Only 1D-histogram supports ratio plot, try projecting other={other.__class__.__name__} to 1D"
-        raise TypeError(msg)
+    if isinstance(other, hist.BaseHist):
+        if other.ndim != 1:
+            msg = f"Only 1D-histogram supports ratio plot, try projecting other={other.__class__.__name__} to 1D"
+            raise TypeError(msg)
+
+        # Category edges are just positions, so compare the categories themselves.
+        first, second = self.axes[0], other.axes[0]
+        if first.traits.ordered != second.traits.ordered:
+            same_bins = False
+        elif first.traits.ordered:
+            same_bins = np.array_equal(first.edges, second.edges)
+        else:
+            same_bins = list(first) == list(second)
+        if not same_bins:
+            msg = f"Histograms must have the same bins for a {view} plot"
+            raise ValueError(msg)
 
     if ax_dict:
         try:
