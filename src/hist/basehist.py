@@ -29,7 +29,7 @@ import numpy as np
 
 import hist
 
-from . import interop
+from . import interop, options
 from .axestuple import NamedAxesTuple
 from .axis import AxisProtocol
 from .quick_construct import MetaConstructor
@@ -245,6 +245,16 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
         Like boost-histogram's repr, with the name and label of the histogram,
         and without the placeholder "Axis N" labels of unnamed axes.
         """
+        if options.is_compact():
+            compact = [options.compact_axis(ax, i) for i, ax in enumerate(self.axes)]
+            if with_name:
+                compact += [
+                    f"{key}={value!r}"
+                    for key in ("name", "label")
+                    if (value := getattr(self, key, None))
+                ]
+            return f"{self.__class__.__name__}({', '.join(compact)})"
+
         args = []
         for i, ax in enumerate(self.axes):
             ax_args = ax._repr_args_()

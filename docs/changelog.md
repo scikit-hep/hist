@@ -2,6 +2,11 @@
 
 ## In progress
 
+Features:
+
+* `hist.set_repr_options()` and `hist.repr_options()` allow switching histograms
+  and stacks to a compact representation.
+
 Fixes:
 
 * `Hist.from_columns` builds an `IntCategory` axis from NumPy integer arrays
