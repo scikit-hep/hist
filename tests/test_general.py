@@ -990,6 +990,18 @@ def test_sorted_simple():
     assert tuple(h.sort(1, reverse=True).axes[1]) == ("BCC", "BC", "AB")
 
 
+@pytest.mark.parametrize("categories", [["b", "a", "b"], [2, 1, 2]])
+def test_sort_repeated_categories(named_hist, categories):
+    ax = axis.StrCategory if isinstance(categories[0], str) else axis.IntCategory
+    h = named_hist(ax(categories, name="x"))
+    h.view()[:] = [2, 3, 5]
+
+    result = h.sort("x")
+    assert list(result.axes[0]) == sorted(categories)
+    np.testing.assert_array_equal(result.values(), [3, 2, 5])
+    np.testing.assert_array_equal(h.sort("x", reverse=True).values(), [2, 5, 3])
+
+
 def test_quick_construct_direct():
     h = hist.new.IntCat([4, 1, 2]).StrCat(["AB", "BCC", "BC"]).Double()
     assert tuple(h.sort(0).axes[0]) == (1, 2, 4)
