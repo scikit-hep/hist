@@ -462,9 +462,13 @@ class BaseHist(bh.Histogram[S], Generic[S], metaclass=MetaConstructor, family=hi
 
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            sorted_cats = sorted(self.axes[axis], key=key, reverse=reverse)
+            # Repeated labels resolve to the first matching bin via bh.loc.
+            # Sort positions instead so each bin keeps its own contents.
+            categories = list(self.axes[axis])
+            keys = categories if key is None else [key(x) for x in categories]
+            order = sorted(range(len(keys)), key=keys.__getitem__, reverse=reverse)
             # This can only return Self, not float, etc., so we ignore the extra types here
-            return self[{axis: [bh.loc(x) for x in sorted_cats]}]  # type: ignore[dict-item, return-value]
+            return self[{axis: order}]  # type: ignore[dict-item, return-value]
 
     def _convert_index_wildcards(self, x: Any, ax_id: str | int | None = None) -> Any:
         """
